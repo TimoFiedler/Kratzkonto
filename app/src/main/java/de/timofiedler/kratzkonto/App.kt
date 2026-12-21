@@ -76,7 +76,7 @@ class App : Application() {
         Meldungen.kanaeleAnlegen(this)
         if (daten.value.code.isNotEmpty()) hintergrundEinrichten()
         scope.launch {
-            combine(lauscher, daten) { l, d -> if (l.isEmpty() || d.code.isEmpty()) "" else d.code + d.server }
+            combine(lauscher, daten) { l, d -> if (l.isEmpty() || d.code.isEmpty()) "" else d.geraet }
                 .distinctUntilChanged()
                 .collectLatest { if (it.isNotEmpty()) lauschen() }
         }
@@ -90,7 +90,7 @@ class App : Application() {
             currentCoroutineContext().ensureActive()
             if (abgleichen()) {
                 val d = buch.daten
-                val leitung = buch.leitung()
+                val leitung = buch.leitung(d)
                 try {
                     coroutineScope {
                         val wache = launch { try { awaitCancellation() } finally { leitung.trennen() } }
@@ -103,7 +103,7 @@ class App : Application() {
                         }
                         launch {
                             leitung.lauschen(d.seit, { pause = 2_000L; netz.value = Netz.DA }) { post ->
-                                melden(buch.verarbeiten(d.code, listOf(post)))
+                                melden(buch.verarbeiten(d.geraet, listOf(post)))
                                 if (buch.zuSenden) anstossen()
                             }
                         }.join()

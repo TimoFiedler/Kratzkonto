@@ -144,7 +144,7 @@ class KernTest {
         // Hanna war zu lange offline: Der Server hat alles schon vergessen.
         val letzte = t.leitung().abholen(h.daten.seit)
         assertTrue("sollte auf mehrere Pakete verteilt sein", letzte.size > 1)
-        h.verarbeiten(h.daten.code, listOf(letzte.last().copy(text = "")))
+        h.verarbeiten(h.daten.geraet, listOf(letzte.last().copy(text = "")))
         assertEquals(0, h.daten.buchungen.size)
         h.hallo(); h.raus()
         rund(t, h)
@@ -171,6 +171,19 @@ class KernTest {
         assertEquals(2, t.daten.personen.size)
     }
 
+    @Test fun sync_alteVerbindungStoertNeuenBeitrittNicht() {
+        val (t, h) = verbinden(server())
+        val altesGeraet = h.daten.geraet
+        val nachzuegler = h.leitung().abholen("all").takeLast(1)
+        h.verlassen()
+        h.beitreten(t.daten.code, "Hanna", "🦊", t.daten.server)
+        h.verarbeiten(altesGeraet, nachzuegler)
+        assertEquals("all", h.daten.seit)
+        h.abholen()
+        assertEquals(2, h.daten.personen.size)
+        assertFalse(h.daten.angemeldet)
+    }
+
     @Test fun sync_lauschenBekommtPostSofort() {
         val (t, h) = verbinden(server())
         val l = h.leitung()
@@ -180,7 +193,7 @@ class KernTest {
         assertTrue(auf.await(5, java.util.concurrent.TimeUnit.SECONDS))
         t.buchen(t.daten.ich, uhr, 50); t.raus()
         val gefunden = generateSequence { da.poll(3, java.util.concurrent.TimeUnit.SECONDS) }
-            .any { h.verarbeiten(h.daten.code, listOf(it)).any { e -> e is Ereignis.Neu } }
+            .any { h.verarbeiten(h.daten.geraet, listOf(it)).any { e -> e is Ereignis.Neu } }
         assertTrue(gefunden)
         l.trennen(); faden.join(5000)
         assertFalse(faden.isAlive)

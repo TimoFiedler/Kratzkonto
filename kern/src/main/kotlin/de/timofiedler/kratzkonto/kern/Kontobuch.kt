@@ -139,21 +139,21 @@ class Kontobuch(
 
     val zuSenden get() = gesperrt { daten.code.isNotEmpty() && (daten.offen.isNotEmpty() || daten.hallo || eilig.isNotEmpty()) }
 
-    fun leitung() = Leitung(daten.server.trimEnd('/'), Geheim(daten.code).kanal)
+    fun leitung(d: Daten = daten) = Leitung(d.server.trimEnd('/'), Geheim(d.code).kanal)
 
     /** Schickt alles Offene. Wirft IOException, wenn kein Netz da ist; dann bleibt es einfach offen. */
     fun senden() = synchronized(sendeschloss) {
         while (zuSenden) {
             val stand = daten
             val geheim = Geheim(stand.code)
-            val leitung = leitung()
+            val leitung = leitung(stand)
             val schnell = gesperrt { eilig.toList() }
             val eintraege = stand.alle().filter { it.schluessel in stand.offen }
             val pakete = packen(geheim, stand, schnell + eintraege.map(Format::schreiben))
             pakete.forEach(leitung::senden)
             gesperrt {
                 eilig.removeAll(schnell.toSet())
-                if (daten.code == stand.code) {
+                if (daten.geraet == stand.geraet) {
                     // Was sich während des Sendens nochmal geändert hat, bleibt offen.
                     val raus = eintraege.filter { e -> daten.alle().any { it == e } }.map { it.schluessel }.toSet()
                     val waisen = stand.offen - eintraege.map { it.schluessel }.toSet()
@@ -178,14 +178,17 @@ class Kontobuch(
     fun abholen(): List<Ereignis> {
         val stand = daten
         if (stand.code.isEmpty()) return emptyList()
-        return verarbeiten(stand.code, leitung().abholen(stand.seit))
+        return verarbeiten(stand.geraet, leitung(stand).abholen(stand.seit))
     }
 
-    /** Mischt Nachrichten ein und meldet, was die andere Person getan hat. */
-    fun verarbeiten(code: String, allePost: List<Post>): List<Ereignis> = gesperrt {
-        if (daten.code != code || code.isEmpty()) return@gesperrt emptyList()
+    /**
+     * Mischt Nachrichten ein und meldet, was die andere Person getan hat. [geraet] ist bei jedem Beitritt neu:
+     * Eine alte Verbindung kann so nicht mehr in ein inzwischen neu eingerichtetes Konto schreiben.
+     */
+    fun verarbeiten(geraet: String, allePost: List<Post>): List<Ereignis> = gesperrt {
+        if (daten.geraet != geraet || daten.code.isEmpty()) return@gesperrt emptyList()
         val post = allePost.filter { it.id !in daten.gesehen }
-        val geheim = Geheim(code)
+        val geheim = Geheim(daten.code)
         val ereignisse = mutableListOf<Ereignis>()
         val leise = daten.wartet
         var d = daten

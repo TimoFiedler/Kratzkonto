@@ -3,6 +3,9 @@
 set -x
 P=de.timofiedler.kratzkonto
 mkdir -p bilder
+adb shell settings put global hide_error_dialogs 1
+adb shell setprop persist.sys.timezone Europe/Berlin
+sleep 20 # Der Emulator ist nach dem Booten noch eine Weile mit sich selbst beschäftigt
 adb install -g app/build/outputs/apk/debug/app-debug.apk
 adb install -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb logcat -c

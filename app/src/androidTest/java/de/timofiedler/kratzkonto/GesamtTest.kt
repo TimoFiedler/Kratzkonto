@@ -160,7 +160,7 @@ class GesamtTest {
         warte("Benachrichtigung über Änderung") { meldung("Hanna hat eine Buchung geändert") }
         hanna.jucken("Zwischen den Schulterblättern, bitte."); hanna.senden()
         warte("Benachrichtigung über Juckreiz") { meldung("Hanna juckt") }
-        inst.uiAutomation.executeShellCommand("cmd statusbar expand-notifications").close()
+        g.executeShellCommand("cmd statusbar expand-notifications")
         Thread.sleep(2500)
         bild("5-benachrichtigung")
         g.pressBack()

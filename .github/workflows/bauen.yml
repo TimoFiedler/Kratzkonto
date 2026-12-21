@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # für den Branch testlauf
 
 jobs:
   bauen:
@@ -54,14 +54,16 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash .github/emulator.sh
 
-      - uses: actions/upload-artifact@v4
+      # Bilder, Logs und die unsignierte APK vom letzten Lauf. Wird jedes Mal überschrieben.
+      - name: Ergebnis auf den Branch testlauf legen
         if: always()
-        with:
-          name: ergebnis
-          path: |
-            bilder/
-            test.txt
-            kratzkonto-unsigniert.apk
-            apksigner.jar
-            app/build/reports/lint-results-debug.txt
-            app/build/reports/lint-results-debug.html
+        run: |
+          mkdir -p /tmp/e && cd /tmp/e
+          W="$GITHUB_WORKSPACE"
+          cp -r "$W/bilder" . || true
+          for f in test.txt kratzkonto-unsigniert.apk apksigner.jar app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt; do cp "$W/$f" . || true; done
+          echo "$GITHUB_SHA" > commit.txt
+          git init -q -b testlauf
+          git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Testlauf $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" testlauf

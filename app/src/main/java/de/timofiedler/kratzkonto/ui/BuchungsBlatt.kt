@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -44,8 +45,8 @@ import java.time.ZoneId
 @Composable
 fun BuchungsBlatt(app: App, d: Daten, was: String, schliessen: () -> Unit) {
     val alt = d.buchungen[was]
-    val uhr = app.uhr.value
-    val gemessen = uhr.sek(System.currentTimeMillis()).coerceAtLeast(1)
+    val uhr = remember(was) { app.uhr.value }
+    val gemessen = remember(was) { uhr.sek(System.currentTimeMillis()).coerceAtLeast(1) }
     var kratzer by rememberSaveable(was) {
         mutableStateOf(alt?.kratzer ?: uhr.kratzer.takeIf { was == "uhr" && it in d.personen } ?: d.ich)
     }

@@ -10,6 +10,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import de.timofiedler.kratzkonto.kern.Einladung
 import de.timofiedler.kratzkonto.kern.Ereignis
 import de.timofiedler.kratzkonto.kern.Kontobuch
 import de.timofiedler.kratzkonto.kern.Modus
@@ -73,6 +74,37 @@ class GesamtTest {
         c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     )
 
+    @Test fun beitretenPerGeteilterNachricht() {
+        app.verlassen()
+        val timo = Kontobuch(File(c.cacheDir, "timo.txt").also { it.delete() })
+        timo.eroeffnen("Timo", "🐻", 600, 300, server)
+        timo.senden()
+        c.startActivity(
+            Intent(c, MainActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, Einladung.text(timo.daten)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        finde(By.text(timo.daten.code))
+        finde(By.res("name")).text = "Hanna"
+        scrolleZu("Eigenen Server benutzen")
+        tippe("Eigenen Server benutzen")
+        scrolleZu("Beitreten")
+        finde(By.res("server")).text = server
+        scrolleZu("Beitreten")
+        bild("0-beitreten")
+        tippe("Beitreten")
+        finde(By.res("andere"))
+        assertEquals(300, app.daten.value.saldo(app.daten.value.ich))
+        warte("Timo sieht Hanna") { timo.abholen(); timo.daten.andere?.name == "Hanna" }
+
+        // Dasselbe Konto auf einem neuen Handy: Platz übernehmen
+        app.verlassen()
+        app.beitreten(timo.daten.code, "Hanna", "🦊", server)
+        finde(By.textContains("Ich bin Hanna")).click()
+        finde(By.res("andere"))
+        assertEquals(2, app.daten.value.personen.size)
+        app.verlassen()
+    }
+
     @Test fun einmalAllesDurch() {
         app.verlassen()
         starten()
@@ -128,7 +160,8 @@ class GesamtTest {
         warte("Benachrichtigung über Änderung") { meldung("Hanna hat eine Buchung geändert") }
         hanna.jucken("Zwischen den Schulterblättern, bitte."); hanna.senden()
         warte("Benachrichtigung über Juckreiz") { meldung("Hanna juckt") }
-        g.openNotification()
+        inst.uiAutomation.executeShellCommand("cmd statusbar expand-notifications").close()
+        Thread.sleep(2500)
         bild("5-benachrichtigung")
         g.pressBack()
 
@@ -143,6 +176,7 @@ class GesamtTest {
         starten()
         warte("Alles da") { app.daten.value.buchungen.size == 5 }
         finde(By.res("reiter_konto")).click()
+        Thread.sleep(5000)
         val karte = finde(By.res("karte"))
         val r = karte.visibleBounds
         repeat(3) { g.swipe(r.left + 80, r.top + 60 + it * 90, r.right - 80, r.top + 130 + it * 90, 12) }
@@ -150,7 +184,6 @@ class GesamtTest {
 
         // Timo ändert im Auszug: Hanna erfährt es
         finde(By.res("reiter_auszug")).click()
-        bild("7-auszug")
         tippe("Kopf")
         finde(By.desc("Min. mehr")).click()
         finde(By.res("buchen")).also { it.click() }
@@ -160,8 +193,12 @@ class GesamtTest {
             ereignisse.any { it is Ereignis.Geaendert && it.neu.sek == 2520L }
         }
 
+        Thread.sleep(4500) // Hinweis verschwinden lassen
+        bild("7-auszug")
+
         // Farben
         finde(By.res("reiter_mehr")).click()
+        finde(By.text("Rote Bete"))
         bild("8-farben")
         tippe("Rote Bete")
         warte("Farbe gespeichert") { app.aussehen.value.haupt == PALETTEN.first { it.name == "Rote Bete" }.haupt }

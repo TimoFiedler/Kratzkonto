@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import de.timofiedler.kratzkonto.kern.Code
+import kotlinx.coroutines.flow.collectLatest
 import de.timofiedler.kratzkonto.kern.Daten
 import de.timofiedler.kratzkonto.ui.AuszugSeite
 import de.timofiedler.kratzkonto.ui.BuchungsBlatt
@@ -139,7 +140,7 @@ private fun Huelle(app: App, d: Daten) {
         app.dienstPruefen()
         if (Build.VERSION.SDK_INT >= 33) frage.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
-    LaunchedEffect(Unit) { app.hinweise.collect { leiste.showSnackbar(it) } }
+    LaunchedEffect(Unit) { app.hinweise.collectLatest { leiste.showSnackbar(it) } }
     val sprung by app.sprung.collectAsState()
     LaunchedEffect(sprung) {
         Reiter.entries.firstOrNull { it.id == sprung }?.let { reiter = it }
@@ -165,7 +166,9 @@ private fun Huelle(app: App, d: Daten) {
             }
         }
     ) { rand ->
-        val innen = PaddingValues(20.dp, rand.calculateTopPadding() + 16.dp, 20.dp, rand.calculateBottomPadding() + 24.dp)
+        val innen = PaddingValues(20.dp, 16.dp, 20.dp, rand.calculateBottomPadding() + 24.dp)
+        // Oben fest abschneiden, damit beim Scrollen nichts hinter die Uhrzeit rutscht.
+        Box(Modifier.padding(top = rand.calculateTopPadding())) {
         if (reiter == Reiter.AUSZUG) AuszugSeite(app, d, innen, { blatt = "neu" }) { blatt = it.id }
         else key(reiter) {
             Column(
@@ -178,6 +181,7 @@ private fun Huelle(app: App, d: Daten) {
                     else -> KontoSeite(app, d, { blatt = it.id }) { reiter = Reiter.AUSZUG }
                 }
             }
+        }
         }
     }
     blatt?.let { BuchungsBlatt(app, d, it) { blatt = null } }

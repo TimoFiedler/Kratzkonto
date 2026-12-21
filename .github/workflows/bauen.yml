@@ -29,6 +29,12 @@ jobs:
         env: { NTFY_URL: "http://localhost:2586" }
         run: gradle --no-daemon :kern:test :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:lintDebug
 
+      # Freier Dienst, geteilte IP: Wenn das hier mal scheitert, ist nicht unbedingt die App schuld.
+      - name: Abgleich über das echte ntfy.sh
+        continue-on-error: true
+        env: { NTFY_URL: "https://ntfy.sh" }
+        run: gradle --no-daemon :kern:test --tests '*sync_koppelnBuchenAendernLoeschen' --tests '*sync_lauschenBekommtPostSofort'
+
       - name: Release-APK für den Probelauf signieren
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)

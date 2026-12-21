@@ -6,7 +6,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-enum class Modus(val text: String) { SYSTEM("Wie Handy"), HELL("Hell"), DUNKEL("Dunkel"), SCHWARZ("Schwarz") }
+enum class Modus(val text: String) { SYSTEM("Auto"), HELL("Hell"), DUNKEL("Dunkel"), SCHWARZ("Schwarz") }
 
 /** Was sich in den Einstellungen verstellen lässt. Farben als ARGB. */
 data class Aussehen(

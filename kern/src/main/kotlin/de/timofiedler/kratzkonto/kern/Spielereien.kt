@@ -28,8 +28,8 @@ object Spielereien {
         return listOf(
             Stempel("1.", "Eröffnet", "Einmal gekratzt", meine.isNotEmpty()),
             Stempel("30", "Ausdauer", "30 Minuten am Stück", meine.any { it.sek >= 1800 }),
-            Stempel("☾", "Nachtschicht", "Zwischen 23 und 4 Uhr", meine.any { stunde(it) >= 23 || stunde(it) < 4 }),
-            Stempel("☀", "Frühdienst", "Zwischen 5 und 8 Uhr", meine.any { stunde(it) in 5..7 }),
+            Stempel("☾\uFE0E", "Nachtschicht", "Zwischen 23 und 4 Uhr", meine.any { stunde(it) >= 23 || stunde(it) < 4 }),
+            Stempel("☀\uFE0E", "Frühdienst", "Zwischen 5 und 8 Uhr", meine.any { stunde(it) in 5..7 }),
             Stempel("7", "Stammkraft", "Sieben Tage in Folge", laengsteSerie(meine, zone) >= 7),
             Stempel("‹1", "Alibi", "Unter einer Minute", meine.any { it.sek < 60 }),
         )

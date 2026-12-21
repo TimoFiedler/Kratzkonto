@@ -110,7 +110,7 @@ fun Kratzkarte(kopf: String, stand: String, fuss: String, m: Modifier = Modifier
                     val v = quer * (abstand * i)
                     drawLine(
                         f.aufHaupt.copy(alpha = rest * .75f), k.von + v, k.bis + v,
-                        (if (i == 0) 5.dp else 3.5.dp).toPx() * (.35f + .65f * rest), StrokeCap.Round
+                        (if (i == 0) 5.dp else 3.5.dp).toPx() * (.35f + .65f * rest), StrokeCap.Butt
                     )
                 }
             }

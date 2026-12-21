@@ -22,7 +22,7 @@ class KernTest {
     private fun verbinden(server: String): Pair<Kontobuch, Kontobuch> {
         val timo = buch(); val hanna = buch()
         timo.eroeffnen("Timo", "🐻", 600, 300, server)
-        timo.senden()
+        timo.raus()
         hanna.beitreten(timo.daten.code.lowercase(), "Hanna", "🦊", server)
         rund(hanna, timo)
         return timo to hanna
@@ -30,8 +30,14 @@ class KernTest {
 
     private fun rund(vararg b: Kontobuch): List<Ereignis> {
         val e = mutableListOf<Ereignis>()
-        repeat(3) { b.forEach { e += it.abholen(); it.senden() } }
+        repeat(3) { b.forEach { e += it.abholen(); it.raus() } }
         return e
+    }
+
+    /** ntfy.sh schreibt gesammelt in seinen Speicher. Erst danach findet man die Nachricht beim Abholen. */
+    private fun Kontobuch.raus() {
+        senden()
+        Thread.sleep(System.getenv("NTFY_PAUSE")?.toLong() ?: 0)
     }
 
     private var mini: MiniNtfy? = null
@@ -98,23 +104,23 @@ class KernTest {
         val ti = t.daten.ich; val ha = h.daten.ich
         assertEquals(600, h.daten.saldo(ti)); assertEquals(300, t.daten.saldo(ha))
 
-        val b = h.buchen(ha, uhr, 300, "Schulterblatt"); h.senden()
+        val b = h.buchen(ha, uhr, 300, "Schulterblatt"); h.raus()
         assertEquals(listOf(Ereignis.Neu(b)), t.abholen())
         assertEquals(300, t.daten.saldo(ti)); assertEquals(600, t.daten.saldo(ha))
 
-        t.aendern(b.id, ha, uhr, 120, "war kürzer"); t.senden()
+        t.aendern(b.id, ha, uhr, 120, "war kürzer"); t.raus()
         val e = h.abholen().single() as Ereignis.Geaendert
         assertEquals(300, e.alt.sek); assertEquals(120, e.neu.sek); assertEquals(300, e.neu.urSek)
         assertEquals(480, h.daten.saldo(ti))
 
-        h.loeschen(b.id); h.senden()
+        h.loeschen(b.id); h.raus()
         assertTrue(t.abholen().single() is Ereignis.Geloescht)
         assertEquals(600, t.daten.saldo(ti))
-        h.loeschen(b.id, false); h.senden()
+        h.loeschen(b.id, false); h.raus()
         assertTrue(t.abholen().single() is Ereignis.Zurueckgeholt)
-        t.jucken("Hilfe"); t.senden()
+        t.jucken("Hilfe"); t.raus()
         assertEquals(listOf(Ereignis.Juckt(ti, "Hilfe")), h.abholen())
-        t.startguthaben(ha, 900); t.senden()
+        t.startguthaben(ha, 900); t.raus()
         assertEquals(listOf(Ereignis.StartGeaendert(ha, 300, 900)), h.abholen())
         assertTrue(rund(t, h).isEmpty())
         assertEquals(t.daten.pruefsumme(), h.daten.pruefsumme())
@@ -134,13 +140,13 @@ class KernTest {
     @Test fun sync_verloreneNachrichtenWerdenNachgeholt() {
         val (t, h) = verbinden(server())
         repeat(400) { t.buchen(t.daten.ich, uhr + it, 60L + it, "Buchung Nummer $it") }
-        t.senden()
+        t.raus()
         // Hanna war zu lange offline: Der Server hat alles schon vergessen.
         val letzte = t.leitung().abholen(h.daten.seit)
         assertTrue("sollte auf mehrere Pakete verteilt sein", letzte.size > 1)
         h.verarbeiten(h.daten.code, listOf(letzte.last().copy(text = "")))
         assertEquals(0, h.daten.buchungen.size)
-        h.hallo(); h.senden()
+        h.hallo(); h.raus()
         rund(t, h)
         assertEquals(400, h.daten.buchungen.size)
         assertEquals(t.daten.pruefsumme(), h.daten.pruefsumme())
@@ -172,7 +178,7 @@ class KernTest {
         val auf = java.util.concurrent.CountDownLatch(1)
         val faden = Thread { runCatching { l.lauschen(h.daten.seit, { auf.countDown() }, da::add) } }.also { it.start() }
         assertTrue(auf.await(5, java.util.concurrent.TimeUnit.SECONDS))
-        t.buchen(t.daten.ich, uhr, 50); t.senden()
+        t.buchen(t.daten.ich, uhr, 50); t.raus()
         val gefunden = generateSequence { da.poll(3, java.util.concurrent.TimeUnit.SECONDS) }
             .any { h.verarbeiten(h.daten.code, listOf(it)).any { e -> e is Ereignis.Neu } }
         assertTrue(gefunden)
@@ -190,7 +196,7 @@ class KernTest {
     @Test fun ohneNetzBleibtAllesOffen() {
         val t = buch(); t.eroeffnen("Timo", "🐻", 0, 0, "http://127.0.0.1:9")
         t.buchen(t.daten.ich, uhr, 5)
-        assertThrows(java.io.IOException::class.java) { t.senden() }
+        assertThrows(java.io.IOException::class.java) { t.raus() }
         assertEquals(4, t.daten.offen.size)
     }
 }

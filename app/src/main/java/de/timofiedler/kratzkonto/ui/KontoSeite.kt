@@ -89,7 +89,7 @@ fun KontoSeite(app: App, d: Daten, bearbeiten: (Buchung) -> Unit, zumAuszug: () 
 
     val letzte = d.auszug().take(3)
     if (letzte.isNotEmpty()) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Abschnitt("Zuletzt")
             TextButton(zumAuszug) { Text("Alle ansehen") }
         }

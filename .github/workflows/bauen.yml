@@ -36,7 +36,7 @@ jobs:
       # Freier Dienst, geteilte IP: Wenn das hier mal scheitert, ist nicht unbedingt die App schuld.
       - name: Abgleich über das echte ntfy.sh
         continue-on-error: true
-        env: { NTFY_URL: "https://ntfy.sh" }
+        env: { NTFY_URL: "https://ntfy.sh", NTFY_PAUSE: "4000" }
         run: gradle --no-daemon :kern:test --tests '*sync_koppelnBuchenAendernLoeschen' --tests '*sync_lauschenBekommtPostSofort'
 
       - name: Release-APK für den Probelauf signieren

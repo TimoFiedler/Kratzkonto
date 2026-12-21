@@ -94,12 +94,20 @@ class App : Application() {
                 try {
                     coroutineScope {
                         val wache = launch { try { awaitCancellation() } finally { leitung.trennen() } }
+                        // ntfy.sh speichert leicht verzögert. Was genau zwischen Abholen und Lauschen kam, fehlt sonst.
+                        val nachlese = launch {
+                            for (sek in listOf(4, 15)) {
+                                delay(sek * 1000L)
+                                abgleichen()
+                            }
+                        }
                         launch {
                             leitung.lauschen(d.seit, { pause = 2_000L; netz.value = Netz.DA }) { post ->
                                 melden(buch.verarbeiten(d.code, listOf(post)))
                                 if (buch.zuSenden) anstossen()
                             }
                         }.join()
+                        nachlese.cancel()
                         wache.cancel()
                     }
                 } catch (_: IOException) {

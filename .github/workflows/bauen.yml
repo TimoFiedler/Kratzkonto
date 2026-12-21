@@ -34,7 +34,8 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           cp app/build/outputs/apk/release/app-release-unsigned.apk kratzkonto-unsigniert.apk
           "$BT/zipalign" -c -v 4 kratzkonto-unsigniert.apk | tail -1
-          "$BT/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android --out release-probe.apk kratzkonto-unsigniert.apk
+          keytool -genkeypair -keystore /tmp/probe.jks -storepass probe123 -alias probe -keyalg RSA -keysize 2048 -validity 2 -dname CN=Probe
+          "$BT/apksigner" sign --ks /tmp/probe.jks --ks-pass pass:probe123 --out release-probe.apk kratzkonto-unsigniert.apk
           cp "$BT/lib/apksigner.jar" .
           ls -l *.apk
 

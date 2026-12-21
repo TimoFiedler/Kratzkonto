@@ -9,8 +9,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.UiScrollable
-import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import de.timofiedler.kratzkonto.kern.Ereignis
 import de.timofiedler.kratzkonto.kern.Kontobuch
@@ -44,8 +42,13 @@ class GesamtTest {
 
     private fun tippe(text: String) = finde(By.text(text)).click()
 
+    /** Von oben nach unten durchwischen, bis der Text zu sehen ist. */
     private fun scrolleZu(text: String) {
-        UiScrollable(UiSelector().scrollable(true)).apply { maxSearchSwipes = 12 }.scrollIntoView(UiSelector().text(text))
+        repeat(12) {
+            if (g.wait(Until.hasObject(By.text(text)), 800)) return
+            val x = g.displayWidth - 12
+            g.swipe(x, g.displayHeight * 2 / 3, x, g.displayHeight / 3, 25)
+        }
         finde(By.text(text))
     }
 
@@ -76,12 +79,10 @@ class GesamtTest {
         bild("1-start")
         tippe("Konto eröffnen")
         finde(By.res("name")).text = "Timo"
-        g.pressBack()
         scrolleZu("Eigenen Server benutzen")
         tippe("Eigenen Server benutzen")
         scrolleZu("Eröffnen")
         finde(By.res("server")).text = server
-        g.pressBack()
         scrolleZu("Eröffnen")
         tippe("Eröffnen")
         finde(By.res("einladungscode"))

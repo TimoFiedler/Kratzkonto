@@ -1,0 +1,67 @@
+name: Bauen und testen
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+
+      - name: ntfy-Server starten
+        run: |
+          docker run -d --name ntfy -p 2586:80 -e NTFY_VISITOR_REQUEST_LIMIT_BURST=5000 -e NTFY_BASE_URL=http://10.0.2.2:2586 binwiederhier/ntfy serve
+          curl -s --retry 10 --retry-all-errors --retry-delay 1 http://localhost:2586/v1/health
+
+      - name: Kern testen, Lint, APKs bauen
+        env: { NTFY_URL: "http://localhost:2586" }
+        run: gradle --no-daemon :kern:test :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:lintDebug
+
+      - name: Release-APK für den Probelauf signieren
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          cp app/build/outputs/apk/release/app-release-unsigned.apk kratzkonto-unsigniert.apk
+          "$BT/zipalign" -c -v 4 kratzkonto-unsigniert.apk | tail -1
+          "$BT/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android --out release-probe.apk kratzkonto-unsigniert.apk
+          cp "$BT/lib/apksigner.jar" .
+          ls -l *.apk
+
+      - name: KVM freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Im Emulator durchklicken
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/emulator.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ergebnis
+          path: |
+            bilder/
+            test.txt
+            kratzkonto-unsigniert.apk
+            apksigner.jar
+            app/build/reports/lint-results-debug.txt
+            app/build/reports/lint-results-debug.html

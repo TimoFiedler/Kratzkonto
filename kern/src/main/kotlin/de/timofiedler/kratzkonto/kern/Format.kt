@@ -56,7 +56,8 @@ object Format {
         add(
             zeile(
                 "K", 1, d.code, d.server, d.geraet, d.ich, d.wunschName, d.wunschEmoji, if (d.wartet) 1 else 0,
-                if (d.hallo) 1 else 0, d.seit, d.letzterAbruf, d.versuche
+                if (d.hallo) 1 else 0, d.seit, d.letzterAbruf, d.versuche,
+                d.gesehen.joinToString(",")
             )
         )
         d.offen.forEach { add(zeile("O", it)) }
@@ -71,7 +72,8 @@ object Format {
                 "K" -> d = d.copy(
                     code = f[2], server = f[3], geraet = f[4], ich = f[5], wunschName = f[6], wunschEmoji = f[7],
                     wartet = f[8] == "1", hallo = f[9] == "1", seit = f[10], letzterAbruf = f[11].toLong(),
-                    versuche = f[12].toInt()
+                    versuche = f[12].toInt(),
+                    gesehen = f.getOrElse(13) { "" }.split(',').filter { it.isNotEmpty() }
                 )
                 "O" -> d = d.copy(offen = d.offen + f[1])
                 else -> when (val e = lesen(f)) {

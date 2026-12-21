@@ -67,6 +67,8 @@ data class Daten(
     val offen: Set<String> = emptySet(),
     val hallo: Boolean = false,
     val seit: String = "all",
+    /** Zuletzt gelesene Nachrichten: ntfy stellt welche aus derselben Sekunde gern doppelt zu. */
+    val gesehen: List<String> = emptyList(),
     val letzterAbruf: Long = 0,
     val versuche: Int = 0,
     val live: Live? = null,

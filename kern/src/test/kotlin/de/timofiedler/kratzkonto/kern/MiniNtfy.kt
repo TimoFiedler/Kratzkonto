@@ -34,7 +34,9 @@ class MiniNtfy : AutoCloseable {
                 val out = x.responseBody
                 fun zeile(s: String) { out.write((s + "\n").toByteArray()); out.flush() }
                 fun neue(seit: String) = synchronized(schloss) {
-                    posts.drop(posts.indexOfFirst { it.id == seit } + 1).filter { it.kanal == kanal }
+                    // Wie das Original: Was in derselben Sekunde kam wie "seit", wird noch mal geschickt.
+                    val i = posts.indexOfFirst { it.id == seit }
+                    posts.drop((i - 2).coerceAtLeast(0)).filter { it.kanal == kanal && it.id != seit }
                 }
                 fun schreiben(m: M) =
                     zeile("""{"id":"${m.id}","time":1,"event":"message","topic":"$kanal","message":"${m.text}"}""")
@@ -43,8 +45,9 @@ class MiniNtfy : AutoCloseable {
                     else {
                         zeile("""{"id":"o","event":"open","topic":"$kanal"}""")
                         var seit = q["since"]!!
+                        val raus = mutableSetOf<String>()
                         while (true) {
-                            neue(seit).forEach { schreiben(it); seit = it.id }
+                            neue(seit).filter { it.id !in raus }.forEach { schreiben(it); seit = it.id; raus += it.id }
                             synchronized(schloss) { schloss.wait(200) }
                             zeile("""{"id":"k","event":"keepalive","topic":"$kanal"}""")
                         }

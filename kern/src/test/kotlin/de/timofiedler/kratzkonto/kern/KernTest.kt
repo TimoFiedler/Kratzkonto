@@ -144,9 +144,10 @@ class KernTest {
         rund(t, h)
         assertEquals(400, h.daten.buchungen.size)
         assertEquals(t.daten.pruefsumme(), h.daten.pruefsumme())
-        val vorher = h.daten.seit
+        fun anzahl() = h.leitung().abholen("all").size
+        val vorher = anzahl()
         rund(t, h); rund(t, h)
-        assertTrue("Handys dürfen sich nicht endlos anschreiben", h.leitung().abholen(vorher).size <= 1)
+        assertTrue("Handys dürfen sich nicht endlos anschreiben", anzahl() - vorher <= 1)
     }
 
     @Test fun sync_neuesHandyUebernimmtPlatz() {

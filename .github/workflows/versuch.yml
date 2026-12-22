@@ -16,16 +16,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: apks, path: "app/build/outputs/apk/**/*.apk", retention-days: 1 }
   emu:
+    permissions: { contents: write }
     needs: apks
     strategy:
       fail-fast: false
       matrix:
-        nr: [1, 2]
+        nr: [1]
         art:
-          - { n: u24, os: ubuntu-24.04, gpu: swiftshader_indirect, mehr: "", kerne: 2 }
-          - { n: ohnevulkan, os: ubuntu-latest, gpu: swiftshader_indirect, mehr: "-feature -Vulkan", kerne: 2 }
           - { n: lavapipe, os: ubuntu-latest, gpu: lavapipe, mehr: "", kerne: 2 }
-          - { n: viel, os: ubuntu-latest, gpu: swiftshader_indirect, mehr: "-memory 4096", kerne: 4 }
     runs-on: ${{ matrix.art.os }}
     timeout-minutes: 25
     steps:
@@ -59,5 +57,7 @@ jobs:
           emulator-options: -no-window -gpu ${{ matrix.art.gpu }} -noaudio -no-boot-anim -camera-back none ${{ matrix.art.mehr }}
           script: bash t.sh
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "aus-${{ matrix.art.n }}-${{ matrix.nr }}", path: aus, retention-days: 3 }
+        run: |
+          cd aus; echo "$GITHUB_SHA" > commit.txt; git init -q -b testlauf; git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Testlauf $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" testlauf

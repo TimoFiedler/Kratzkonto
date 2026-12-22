@@ -69,12 +69,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          emulator-build: 14472402 # Die 37.3.10 stürzt mit Software-Grafik gern mittendrin ab
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # Mit swiftshader_indirect stürzt der Emulator mitten im Test ab (SIGSEGV), mit lavapipe nicht.
+          emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
           script: bash .github/emulator.sh
 
       # Bilder, Logs und die unsignierte APK vom letzten Lauf. Wird jedes Mal überschrieben.

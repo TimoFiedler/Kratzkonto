@@ -39,6 +39,7 @@ import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -54,9 +55,15 @@ class GesamtTest {
     private val g = UiDevice.getInstance(inst)
     private val server = InstrumentationRegistry.getArguments().getString("server") ?: "http://10.0.2.2:2586"
 
+    /** Was ein gescheiterter Test offen lässt, soll nicht auch noch den nächsten stören. */
+    @Before fun aufraeumen() {
+        g.executeShellCommand("cmd statusbar collapse")
+        g.pressHome()
+    }
+
     private fun finde(s: BySelector, ms: Long = 15_000): UiObject2 {
         val o = g.wait(Until.findObject(s), ms)
-        if (o == null) bild("fehler")
+        if (o == null) bild("fehler-${System.currentTimeMillis() % 100_000}")
         assertNotNull("Nicht gefunden: $s", o)
         return o
     }
@@ -83,7 +90,7 @@ class GesamtTest {
         val ende = System.currentTimeMillis() + ms
         while (!bis()) {
             if (System.currentTimeMillis() > ende) {
-                bild("fehler")
+                bild("fehler-${System.currentTimeMillis() % 100_000}")
                 throw AssertionError("Zu lange gewartet: $was")
             }
             Thread.sleep(200)
@@ -277,6 +284,12 @@ class GesamtTest {
         knopf("Timo kratzt", "Weiter")!!.send()
         warte("Stoppuhr läuft wieder") { app.uhr.value.laeuft }
         g.executeShellCommand("cmd statusbar expand-notifications")
+        val meldung = finde(By.textContains("Timo kratzt")).visibleBounds
+        // Je nachdem, was sonst noch in der Leiste steht, ist die Meldung zugeklappt. Runterziehen klappt sie auf.
+        if (!g.wait(Until.hasObject(By.text(Pattern.compile("Stopp", Pattern.CASE_INSENSITIVE))), 2000)) {
+            bild("3a-zugeklappt")
+            g.swipe(meldung.centerX(), meldung.centerY(), meldung.centerX(), meldung.centerY() + 500, 40)
+        }
         finde(By.text(Pattern.compile("Stopp", Pattern.CASE_INSENSITIVE)))
         bild("3b-stoppuhr-meldung")
         tippeAuf(Pattern.compile("Stopp", Pattern.CASE_INSENSITIVE))

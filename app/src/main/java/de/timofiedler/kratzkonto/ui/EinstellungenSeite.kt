@@ -3,9 +3,13 @@ package de.timofiedler.kratzkonto.ui
 import de.timofiedler.kratzkonto.kern.Modus
 import de.timofiedler.kratzkonto.kern.PALETTEN
 import de.timofiedler.kratzkonto.kern.Ton
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -31,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,19 +43,35 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.timofiedler.kratzkonto.App
 import de.timofiedler.kratzkonto.BuildConfig
 import de.timofiedler.kratzkonto.Netz
-import de.timofiedler.kratzkonto.R
+import de.timofiedler.kratzkonto.app
 import de.timofiedler.kratzkonto.kern.Daten
+import de.timofiedler.kratzkonto.kern.Einladung
+import de.timofiedler.kratzkonto.kern.Sicherung
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 @Composable
 fun EinstellungenSeite(app: App, d: Daten) {
     val c = LocalContext.current
     Text("Einstellungen", style = typo.headlineMedium)
+    val neueVersion by app.neueVersion.collectAsState()
+    neueVersion?.let { v ->
+        Kasten {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Version $v ist da.", Modifier.weight(1f), style = typo.titleMedium)
+                TextButton({ oeffnen(c, Einladung.APP) }) { Text("Ansehen") }
+            }
+        }
+    }
 
     Abschnitt("Farben")
     FarbKasten(app)
@@ -110,6 +130,7 @@ fun EinstellungenSeite(app: App, d: Daten) {
     }
 
     Abschnitt("Verbindung")
+    var verbinden by rememberSaveable { mutableStateOf(false) }
     Kasten {
         val netz by app.netz.collectAsState()
         val stand = when {
@@ -124,41 +145,56 @@ fun EinstellungenSeite(app: App, d: Daten) {
             style = typo.bodySmall, color = farben.leise
         )
         Luft(12)
-        Text("Euer Code", style = typo.titleSmall)
-        Text(d.code, style = typo.titleLarge.ziffern, color = farben.hauptText)
-        Text("Brauchst du, wenn jemand von euch das Handy wechselt.", style = typo.bodySmall, color = farben.leise)
-        Luft(12)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Knopf("Abgleichen", Modifier.weight(1f), voll = false) { app.tun { hallo() } }
-            Knopf("Code schicken", Modifier.weight(1f), voll = false) {
-                app.einladungAuffrischen()
-                einladungTeilen(c, d)
-            }
+            Knopf(
+                if (d.andere == null) "Einladen" else "Neues Handy verbinden", Modifier.weight(1.5f).testTag("verbinden"), voll = false
+            ) { verbinden = true }
+        }
+        if (d.andere != null) {
+            Luft(8)
+            Text(
+                "Handy gewechselt? Hier gibt es QR-Code, Ziffern und Link für das neue. Es übernimmt dann den Platz vom alten.",
+                style = typo.bodySmall, color = farben.leise
+            )
         }
     }
+    if (verbinden) EinladungsBlatt(app, d) { verbinden = false }
 
-    Abschnitt("Schluss machen")
-    Kasten {
-        var sicher by remember { mutableStateOf(false) }
-        Text("Nur mit der App. Das Konto verschwindet von diesem Handy, das andere behält alles.", color = farben.leise)
-        TextButton({ sicher = true }) { Text("Konto von diesem Handy entfernen", color = farben.zweitText) }
-        if (sicher) AlertDialog(
-            { sicher = false },
-            { TextButton({ sicher = false; app.verlassen() }) { Text("Entfernen", color = farben.zweitText) } },
-            dismissButton = { TextButton({ sicher = false }) { Text("Behalten") } },
-            title = { Text("Konto entfernen?", style = typo.titleLarge) },
-            text = {
-                Text(
-                    if (d.andere == null) "Es gibt noch kein zweites Handy. Das Konto ist danach endgültig weg."
-                    else "Notier dir vorher den Code ${d.code}. Damit kommst du später wieder rein, solange das andere Handy das Konto noch hat."
-                )
-            },
-            containerColor = farben.flaeche
-        )
-    }
-    TextButton({ c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/TimoFiedler/Kratzkonto"))) }) {
+    Abschnitt("Sicherung")
+    SicherungsKasten(app, d)
+
+    TextButton({ oeffnen(c, "https://github.com/TimoFiedler/Kratzkonto") }) {
         Text("Version ${BuildConfig.VERSION_NAME}, Quellcode auf GitHub")
     }
+}
+
+private fun oeffnen(c: Context, url: String) = try {
+    c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+} catch (_: ActivityNotFoundException) {
+    c.app.hinweis("Kein Browser gefunden.")
+}
+
+@Composable
+private fun SicherungsKasten(app: App, d: Daten) = Kasten {
+    val c = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val ziel = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) scope.launch {
+            val text = Sicherung.schreiben(app.daten.value, System.currentTimeMillis())
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { c.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) } }.isSuccess
+            }
+            app.hinweis(if (ok) "Sicherung gespeichert." else "Hat nicht geklappt. Versuch einen anderen Ordner.")
+        }
+    }
+    Text("Alle Buchungen in einer Datei, falls beide Handys gleichzeitig baden gehen. Einspielen geht beim Einrichten.", color = farben.leise)
+    Luft(12)
+    Knopf("Sicherung speichern", Modifier.fillMaxWidth(), voll = false, an = d.angemeldet) {
+        try { ziel.launch("Kratzkonto-${LocalDate.now()}.txt") } catch (_: ActivityNotFoundException) { app.hinweis("Kein Dateimanager gefunden.") }
+    }
+    Luft(8)
+    Text("In der Datei steckt auch euer Zugang. Wer sie hat, kann mitlesen und mitbuchen.", style = typo.bodySmall, color = farben.leise)
 }
 
 @Composable

@@ -14,11 +14,19 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import de.timofiedler.kratzkonto.kern.Antwort
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.TimeUnit
 
 /** Schaut alle 15 Minuten nach, auch wenn die Sofort-Meldungen aus sind. */
 class PostWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
-    override suspend fun doWork() = if (applicationContext.app.abgleichen()) Result.success() else Result.retry()
+    override suspend fun doWork(): Result {
+        val app = applicationContext.app
+        app.versionPruefen()
+        return if (app.abgleichen()) Result.success() else Result.retry()
+    }
 }
 
 /** Meldet sich, wenn die gewünschte Zeit um ist oder die Stoppuhr verdächtig lange läuft. */
@@ -81,6 +89,60 @@ class PostDienst : Service() {
             c.stopService(Intent(c, PostDienst::class.java))
         }
     }
+}
+
+/** Knöpfe in den Benachrichtigungen, für die man die App nicht öffnen muss. */
+class KnopfEmpfaenger : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        val app = c.app
+        when (i.action) {
+            PAUSE -> if (app.uhr.value.laeuft) app.uhrPause()
+            WEITER -> if (app.uhr.value.aktiv && !app.uhr.value.laeuft) app.uhrStart(app.uhr.value.kratzer)
+            GLEICH -> app.antworten(Antwort.GLEICH)
+            SPAETER -> app.antworten(Antwort.SPAETER)
+            else -> return
+        }
+        val rest = goAsync()
+        app.kurzAbgleichen { rest.finish() }
+    }
+
+    companion object {
+        const val PAUSE = "pause"
+        const val WEITER = "weiter"
+        const val GLEICH = "gleich"
+        const val SPAETER = "spaeter"
+    }
+}
+
+/** Kleine Abrufe neben dem Abgleich. Es geht nie etwas über das Konto mit. */
+object Abruf {
+    const val NEUESTE = "https://api.github.com/repos/TimoFiedler/Kratzkonto/releases/latest"
+
+    fun text(url: String, zeitlimit: Int): String? = try {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = zeitlimit
+            c.readTimeout = zeitlimit
+            c.setRequestProperty("User-Agent", "Kratzkonto")
+            if (c.responseCode == 200) c.inputStream.use { String(it.liesHoechstens(512 * 1024)) } else null
+        } finally {
+            c.disconnect()
+        }
+    } catch (_: IOException) {
+        null
+    }
+}
+
+/** Liest höchstens [max] Bytes. InputStream.readNBytes gibt es erst ab Android 13. */
+fun java.io.InputStream.liesHoechstens(max: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(8192)
+    while (out.size() < max) {
+        val n = read(buf, 0, minOf(buf.size, max - out.size()))
+        if (n < 0) break
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
 }
 
 class StartEmpfaenger : BroadcastReceiver() {

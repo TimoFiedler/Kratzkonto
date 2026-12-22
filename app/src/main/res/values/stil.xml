@@ -5,4 +5,21 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
     <color name="start">#FFF1F6F3</color>
+    <dimen name="widget_ecke">20dp</dimen>
+    <style name="WidgetName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">#4F5F57</item>
+    </style>
+    <style name="WidgetStand">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
 </resources>

@@ -97,8 +97,6 @@ class GesamtTest {
         }
     }
 
-    private fun tippeAuf(p: Pattern) = finde(By.text(p)).click()
-
     /** So zeichnet der Startbildschirm das Widget auch, nur eben hier in ein Bild. */
     private fun widget(name: String) = inst.runOnMainSync {
         val dichte = c.resources.displayMetrics.density
@@ -245,6 +243,7 @@ class GesamtTest {
     @Test fun einmalAllesDurch() {
         app.verlassen()
         starten()
+        finde(By.text("Konto eröffnen"))
         bild("1-start")
         tippe("Konto eröffnen")
         finde(By.res("name")).text = "Timo"
@@ -284,15 +283,16 @@ class GesamtTest {
         knopf("Timo kratzt", "Weiter")!!.send()
         warte("Stoppuhr läuft wieder") { app.uhr.value.laeuft }
         g.executeShellCommand("cmd statusbar expand-notifications")
-        val meldung = finde(By.textContains("Timo kratzt")).visibleBounds
-        // Je nachdem, was sonst noch in der Leiste steht, ist die Meldung zugeklappt. Runterziehen klappt sie auf.
-        if (!g.wait(Until.hasObject(By.text(Pattern.compile("Stopp", Pattern.CASE_INSENSITIVE))), 2000)) {
+        val stopp = By.text(Pattern.compile("Stopp", Pattern.CASE_INSENSITIVE))
+        // Steht etwas anderes weiter oben in der Leiste, muss man die Meldung einmal aufklappen. Zweimal wäre zu viel.
+        if (!g.wait(Until.hasObject(stopp), 3000)) {
             bild("3a-zugeklappt")
-            g.swipe(meldung.centerX(), meldung.centerY(), meldung.centerX(), meldung.centerY() + 500, 40)
+            val m = finde(By.textContains("Timo kratzt")).visibleBounds
+            g.swipe(m.centerX(), m.centerY(), m.centerX(), m.centerY() + 500, 40)
         }
-        finde(By.text(Pattern.compile("Stopp", Pattern.CASE_INSENSITIVE)))
+        finde(stopp)
         bild("3b-stoppuhr-meldung")
-        tippeAuf(Pattern.compile("Stopp", Pattern.CASE_INSENSITIVE))
+        finde(stopp).click()
         finde(By.text("Stimmt die Zeit?"))
         assertTrue(!app.uhr.value.laeuft)
         tippe("5 Min.")

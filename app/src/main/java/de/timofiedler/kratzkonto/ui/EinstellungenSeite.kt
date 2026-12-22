@@ -145,12 +145,11 @@ fun EinstellungenSeite(app: App, d: Daten) {
             style = typo.bodySmall, color = farben.leise
         )
         Luft(12)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Knopf("Abgleichen", Modifier.weight(1f), voll = false) { app.tun { hallo() } }
-            Knopf(
-                if (d.andere == null) "Einladen" else "Neues Handy verbinden", Modifier.weight(1.5f).testTag("verbinden"), voll = false
-            ) { verbinden = true }
-        }
+        Knopf("Abgleichen", Modifier.fillMaxWidth(), voll = false) { app.tun { hallo() } }
+        Luft(10)
+        Knopf(
+            if (d.andere == null) "Einladen" else "Neues Handy verbinden", Modifier.fillMaxWidth().testTag("verbinden"), voll = false
+        ) { verbinden = true }
         if (d.andere != null) {
             Luft(8)
             Text(

@@ -109,6 +109,8 @@ object Meldungen {
         .setSmallIcon(R.drawable.ic_kralle)
         .setColor(c.app.aussehen.value.haupt)
         .setContentIntent(oeffnen(c, reiter))
+        // Sonst stapelt Android die Stoppuhr mit der Dauermeldung, und Pause und Stopp sind erst nach zweimal Aufklappen da.
+        .setGroup(kanal)
 
     fun zeigen(c: Context, m: Meldung) = absenden(
         c, m.id,

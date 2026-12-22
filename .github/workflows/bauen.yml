@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # für den Branch testlauf
+  contents: write # für den Branch testlauf und das Release
 
 concurrency:
   group: bauen
@@ -77,6 +77,9 @@ jobs:
           emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
           script: bash .github/emulator.sh
 
+      - uses: actions/upload-artifact@v4
+        with: { name: unsigniert, path: kratzkonto-unsigniert.apk, retention-days: 7 }
+
       # Bilder, Logs und die unsignierte APK vom letzten Lauf. Wird jedes Mal überschrieben.
       - name: Ergebnis auf den Branch testlauf legen
         if: always()
@@ -90,3 +93,19 @@ jobs:
           git add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Testlauf $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" testlauf
+
+  # Neue Versionsnummer auf main und alle Tests grün: Release anlegen. Auf anderen Branches nur eine Probe.
+  release:
+    needs: bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: unsigniert }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          KRATZ_KEYSTORE_B64: ${{ secrets.KRATZ_KEYSTORE_B64 }}
+          KRATZ_PASSWORT: ${{ secrets.KRATZ_PASSWORT }}
+          PROBE: ${{ github.ref != 'refs/heads/main' && 'probe' || '' }}
+        run: bash .github/release.sh kratzkonto-unsigniert.apk $PROBE

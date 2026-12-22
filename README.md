@@ -122,17 +122,24 @@ Bei jedem Push baut GitHub Actions die App, testet sie gegen einen echten ntfy-S
 
 ### Neue Version veröffentlichen
 
-Updates lassen sich nur installieren, wenn sie mit demselben Schlüssel signiert sind. Er liegt bewusst nicht im Repo.
+1. `versionCode` und `versionName` in `app/build.gradle.kts` hochzählen.
+2. Notizen in `release/x.y.z.md` schreiben. Fehlen sie, nimmt GitHub die Commits.
+3. Auf `main` bringen. Sind alle Tests grün, signiert GitHub Actions die getestete APK und legt das Release `vx.y.z` an. Dort suchen die App und die Einladungsseite.
+
+Dafür braucht das Repo einmalig zwei Secrets unter **Settings → Secrets and variables → Actions**:
+
+- `KRATZ_KEYSTORE_B64`: die Schlüsseldatei als Base64
+- `KRATZ_PASSWORT`: das Passwort dazu
+
+Ohne Secrets nimmt der Workflow eine fertig signierte `release/Kratzkonto-x.y.z.apk`, falls eine da ist. Der Schlüssel selbst gehört nie ins Repo. Updates lassen sich nur installieren, wenn sie mit demselben Schlüssel signiert sind, darum prüft der Workflow den Fingerabdruck.
+
+Von Hand signieren geht weiterhin:
 
 ```sh
 export KRATZ_KEYSTORE=/pfad/zu/kratzkonto.jks
 export KRATZ_PASSWORT=...
 gradle :app:assembleRelease
 ```
-
-Die APK gehört als `Kratzkonto-x.y.z.apk` an ein Release mit dem Tag `vx.y.z`. Danach suchen die App und die Einladungsseite.
-
-Vorher `versionCode` und `versionName` in `app/build.gradle.kts` hochzählen.
 
 ### Einladungsseite
 

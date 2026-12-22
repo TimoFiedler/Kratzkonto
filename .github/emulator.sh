@@ -3,14 +3,25 @@
 set -x
 P=de.timofiedler.kratzkonto
 APK=app/build/outputs/apk
-mkdir -p bilder/alt
+mkdir -p bilder
+
+# Stürzt der Emulator ab, wartet adb sonst ewig auf ihn.
+adb() { timeout "${ZEIT:-90}" adb "$@"; }
+da() { # Lebt der Emulator noch?
+  [ "$(ZEIT=15 adb shell echo da | tr -d '\r')" = da ] && return
+  echo "::error::Der Emulator ist abgestürzt"
+  free -m; pgrep -af qemu | cut -c1-120; sudo dmesg | grep -iE "oom|killed|segfault|qemu" | tail
+  exit 1
+}
+
 adb shell settings put global hide_error_dialogs 1
 adb shell setprop persist.sys.timezone Europe/Berlin
 sleep 20 # Der Emulator ist nach dem Booten noch eine Weile mit sich selbst beschäftigt
 
 test_laufen() { # Datei, Zeitlimit, Rest an am instrument
   local aus=$1 zeit=$2; shift 2
-  timeout "$zeit" adb shell am instrument -w -e server http://10.0.2.2:2586 "$@" $P.test/androidx.test.runner.AndroidJUnitRunner | tee "$aus"
+  ZEIT=$zeit adb shell am instrument -w -e server http://10.0.2.2:2586 "$@" $P.test/androidx.test.runner.AndroidJUnitRunner | tee "$aus"
+  da
   grep -q "^OK (" "$aus"
 }
 fehler=0
@@ -27,7 +38,7 @@ else
   fehler=1
 fi
 adb logcat -d -t 3000 > bilder/logcat-update.txt
-timeout 60 adb pull /sdcard/Android/data/$P/files/20-nach-update.png bilder/
+adb pull /sdcard/Android/data/$P/files/20-nach-update.png bilder/
 adb uninstall $P.test; adb uninstall $P
 
 # 2. Alles einmal durchklicken
@@ -35,8 +46,8 @@ adb install -g $APK/debug/app-debug.apk
 adb install -g $APK/androidTest/debug/app-debug-androidTest.apk
 adb logcat -c
 test_laufen test.txt 600 || fehler=1
-timeout 60 adb pull /sdcard/Android/data/$P/files/. bilder/
-timeout 60 adb logcat -d -t 5000 > bilder/logcat.txt
+adb pull /sdcard/Android/data/$P/files/. bilder/
+adb logcat -d -t 5000 > bilder/logcat.txt
 grep -E "FATAL|AndroidRuntime" -A 25 bilder/logcat*.txt | head -80
 adb uninstall $P.test; adb uninstall $P
 

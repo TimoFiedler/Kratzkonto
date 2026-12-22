@@ -52,6 +52,14 @@ Auf dem Handy, das noch läuft, **Mehr → Neues Handy verbinden** öffnen. Es m
 
 Die Daten liegen nur auf den beiden Handys. Unter **Mehr → Sicherung speichern** landet das ganze Konto in einer Textdatei. Einspielen geht auf dem Startbildschirm mit **Sicherung wiederherstellen**, danach sucht man aus, wer man ist. Was seit der Sicherung passiert ist, holt sich die App vom anderen Handy. In der Datei steckt auch der Zugang zum Konto, also nicht herumliegen lassen.
 
+## Von 1.0.0 umsteigen
+
+1.1.0 ist mit einem neuen Schlüssel signiert. Android installiert sie deshalb nicht über 1.0.0, die alte App muss einmal runter. Das Konto bleibt erhalten, wenn ihr es **nacheinander** macht, nie beide gleichzeitig:
+
+1. Auf Handy B (noch 1.0.0) unter **Mehr → Code schicken** die Einladung an Handy A schicken.
+2. Auf Handy A die alte App löschen und 1.1.0 installieren. Die Nachricht kopieren, dann **Einladung annehmen → Aus Zwischenablage einfügen**. Den Namen eintippen und danach auswählen, wer man ist. Dafür muss die App auf Handy B offen sein.
+3. Erst wenn auf Handy A alle Buchungen da sind: dort **Mehr → Neues Handy verbinden** öffnen. Auf Handy B die alte App löschen, 1.1.0 installieren, **Einladung annehmen** und den QR-Code scannen.
+
 ## Verschiedene Versionen
 
 1.0.0 und 1.1.0 gleichen miteinander ab. Überweisen und Krallen gibt es erst, wenn beide Handys mindestens 1.1.0 haben.

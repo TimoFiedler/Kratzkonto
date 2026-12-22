@@ -340,4 +340,55 @@ class NeuesTest {
         assertTrue(neu.daten.angemeldet && neu.daten.andereKannMehr && t.daten.andereKannMehr)
         assertEquals("Hanna", neu.daten.meine!!.name)
     }
+
+    /** 1.1.0 hat einen anderen Schlüssel als 1.0.0, also muss die alte App runter. Die Handys retten sich gegenseitig das Konto. */
+    @Test fun nacheinanderUmsteigenOhneVerlust() {
+        val m = MiniNtfy().also { mini = it }; val server = m.url
+        val t = AltesBuch(datei(), { uhr }); val h = AltesBuch(datei(), { uhr })
+        t.eroeffnen("Timo", "🐻", 600, 300, server); t.senden()
+        h.beitreten(t.daten.code, "Hanna", "🦊", server)
+        fun alt() = repeat(3) { h.abholen(); h.senden(); t.abholen(); t.senden() }
+        alt()
+        repeat(120) { n -> (if (n % 2 == 0) t else h).let { it.buchen(it.daten.ich, uhr - n * 3_600_000L, 60L + n, "Schulterblatt, Nummer $n") } }
+        alt()
+        val soll = h.daten
+        assertEquals(120, soll.buchungen.size); assertEquals(t.daten.pruefsumme(), soll.pruefsumme())
+        m.vergessen(); assertTrue(h.leitung().abholen("all").isEmpty())
+
+        // Timo löscht 1.0.0, installiert 1.1.0 und tippt den alten Code ein. Einen Namen fragt die App dabei auch.
+        val t2 = buch(); t2.beitreten(soll.code, "Timo", "🐻", server)
+        repeat(4) { t2.abholen(); t2.senden(); h.abholen(); h.senden() }
+        assertFalse("erst sagen, wer man ist", t2.daten.angemeldet); assertEquals(2, t2.daten.personen.size)
+        t2.uebernehmen(soll.andere!!.id)
+        repeat(3) { t2.abholen(); t2.senden(); h.abholen(); h.senden() }
+        assertEquals(soll.pruefsumme(), t2.daten.pruefsumme()); assertEquals(soll.pruefsumme(), h.daten.pruefsumme())
+        m.vergessen()
+
+        // Danach Hanna, diesmal über "Neues Handy verbinden".
+        val h2 = buch(); h2.beitreten(soll.code, "", "", server); rund(h2, t2)
+        h2.uebernehmen(soll.ich); rund(h2, t2)
+        assertEquals(soll.pruefsumme(), h2.daten.pruefsumme()); assertEquals(soll.pruefsumme(), t2.daten.pruefsumme())
+        assertEquals(soll.saldo(soll.ich), h2.daten.saldo(h2.daten.ich))
+        assertTrue(h2.daten.andereKannMehr && t2.daten.andereKannMehr)
+    }
+
+    /** Liegt auf dem Server nur noch eine Umbenennung, sieht das Konto kurz so aus, als wäre ein Platz frei. */
+    @Test fun umsteigenMitResten() {
+        val m = MiniNtfy().also { mini = it }; val server = m.url
+        val t = AltesBuch(datei(), { uhr }); val h = AltesBuch(datei(), { uhr })
+        t.eroeffnen("Timo", "🐻", 600, 300, server); t.senden()
+        h.beitreten(t.daten.code, "Hanna", "🦊", server)
+        fun alt() = repeat(4) { h.abholen(); h.senden(); t.abholen(); t.senden() }
+        alt(); t.buchen(t.daten.ich, uhr, 60, "Kopf"); alt(); m.vergessen()
+        h.profil("Hanna B.", "🐝"); h.senden()
+        assertEquals("nur die Umbenennung", 1, h.leitung().abholen("all").size)
+
+        val t2 = buch(); t2.beitreten(h.daten.code, "Timo", "🐻", server)
+        repeat(4) { t2.abholen(); t2.senden(); h.abholen(); h.senden() }
+        assertFalse(t2.daten.angemeldet)
+        assertEquals(setOf("Timo", "Hanna B."), t2.daten.personen.values.map { it.name }.toSet())
+        t2.uebernehmen(h.daten.andere!!.id)
+        repeat(3) { t2.abholen(); t2.senden(); h.abholen(); h.senden() }
+        assertEquals(h.daten.pruefsumme(), t2.daten.pruefsumme()); assertEquals(1, t2.daten.buchungen.size)
+    }
 }

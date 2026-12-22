@@ -9,6 +9,7 @@ class MiniNtfy : AutoCloseable {
     private data class M(val id: String, val kanal: String, val text: String)
 
     private val posts = mutableListOf<M>()
+    private var nr = 0
     private val schloss = Object()
     private val pool = Executors.newCachedThreadPool { Thread(it).apply { isDaemon = true } }
     private val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -23,7 +24,7 @@ class MiniNtfy : AutoCloseable {
                 val text = x.requestBody.readBytes().decodeToString()
                 val zuGross = text.length > 4096
                 if (!zuGross) synchronized(schloss) {
-                    posts += M("m${posts.size}x", kanal, text)
+                    posts += M("m${nr++}x", kanal, text)
                     schloss.notifyAll()
                 }
                 x.sendResponseHeaders(if (zuGross) 413 else 200, -1)
@@ -58,6 +59,9 @@ class MiniNtfy : AutoCloseable {
         }
         http.start()
     }
+
+    /** Nach zwölf Stunden ist bei ntfy alles weg. */
+    fun vergessen() = synchronized(schloss) { posts.clear() }
 
     override fun close() {
         http.stop(0)

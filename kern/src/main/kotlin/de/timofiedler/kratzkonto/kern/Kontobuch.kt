@@ -290,7 +290,8 @@ class Kontobuch(
             gesehen = (d.gesehen + post.map { it.id }).takeLast(100)
         )
         // Ohne Wunschnamen zieht nur jemand um. Dann warten, bis beide Leute geladen sind.
-        if (d.wartet && d.personen.size == 1 && d.wunschName.isNotEmpty()) {
+        // Und erst die Prüfsumme sagt, ob der zweite Platz frei ist oder nur noch nicht alles angekommen.
+        if (d.wartet && d.personen.size == 1 && d.wunschName.isNotEmpty() && gleich?.invoke(d) == true) {
             val ich = Person(Geheim.id(), d.wunschName, d.wunschEmoji, 1, d.geraet)
             d = d.copy(ich = ich.id, wartet = false, personen = d.personen + (ich.id to ich), offen = d.offen + ich.schluessel)
         } else if (!d.wartet && gleich != null) {

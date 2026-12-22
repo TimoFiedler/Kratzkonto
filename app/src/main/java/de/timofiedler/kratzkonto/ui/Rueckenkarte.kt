@@ -142,7 +142,7 @@ fun JuckreizBlatt(app: App, andere: String, schliessen: () -> Unit) = Blatt("Wo 
     val stelle = punkt?.let(Ruecken::stelle)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Rueckenkarte(punkt, Modifier.widthIn(max = 280.dp).fillMaxWidth().testTag("ruecken")) { x = it.x; y = it.y }
-        Luft(8)
+        Luft(16)
         Text(stelle ?: "Tipp auf die Stelle", style = typo.titleMedium, color = if (stelle == null) farben.leise else farben.schrift)
     }
     Marken(Spielereien.juckreize, spruch) { spruch = it }

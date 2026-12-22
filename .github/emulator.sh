@@ -14,6 +14,9 @@ da() { # Lebt der Emulator noch?
   exit 1
 }
 
+(set +x; while sleep 20; do echo "$(date +%T) $(free -m | awk '/Mem/{print "frei " $7 " MB"}'), Emulator $(ps -C qemu-system-x86_64-headless,qemu-system-x86_64 -o rss= | awk '{s+=$1} END {print int(s/1024)}') MB"; done > bilder/speicher.txt) &
+trap "kill $!" EXIT
+
 adb shell settings put global hide_error_dialogs 1
 adb shell setprop persist.sys.timezone Europe/Berlin
 sleep 20 # Der Emulator ist nach dem Booten noch eine Weile mit sich selbst beschäftigt

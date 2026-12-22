@@ -10,12 +10,9 @@ adb() { timeout "${ZEIT:-90}" adb "$@"; }
 da() { # Lebt der Emulator noch?
   [ "$(ZEIT=15 adb shell echo da | tr -d '\r')" = da ] && return
   echo "::error::Der Emulator ist abgestürzt"
-  free -m; pgrep -af qemu | cut -c1-120; sudo dmesg | grep -iE "oom|killed|segfault|qemu" | tail
+  free -m; sudo dmesg | tail -5
   exit 1
 }
-
-(set +x; while sleep 20; do echo "$(date +%T) $(free -m | awk '/Mem/{print "frei " $7 " MB"}'), Emulator $(ps -C qemu-system-x86_64-headless,qemu-system-x86_64 -o rss= | awk '{s+=$1} END {print int(s/1024)}') MB"; done > bilder/speicher.txt) &
-trap "kill $!" EXIT
 
 adb shell settings put global hide_error_dialogs 1
 adb shell setprop persist.sys.timezone Europe/Berlin

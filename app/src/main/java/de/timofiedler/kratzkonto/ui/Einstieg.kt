@@ -209,7 +209,7 @@ private fun EinladungHolen(app: App, leeres: Daten?, gefunden: (Angebot) -> Unit
     }
 
     Text("Einladung annehmen", style = typo.headlineMedium)
-    Text("Auf dem anderen Handy „Einladen“ antippen. Dann hier scannen oder die sechs Ziffern abtippen.", color = farben.leise)
+    Text("Auf dem anderen Handy „Einladen“ antippen, beim Handywechsel unter Mehr „Neues Handy verbinden“. Dann hier scannen oder die sechs Ziffern abtippen.", color = farben.leise)
     if (c.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
         Knopf("QR-Code scannen", Modifier.fillMaxWidth(), R.drawable.ic_scannen, an = !laedt) {
             fehler = ""
@@ -337,7 +337,7 @@ fun Warten(app: App, d: Daten) {
         if (d.personen.size >= 2) {
             Text("Wer bist du?", style = typo.headlineMedium)
             Text(
-                "Das Konto hat schon zwei Leute. Wenn du nur das Handy gewechselt hast, such dich aus und mach weiter.",
+                "Zu diesem Konto gehören schon zwei Leute. Such dich aus und mach weiter, wo du aufgehört hast.",
                 style = typo.bodyLarge, color = farben.leise
             )
             d.personen.values.sortedBy { it.name }.forEach { p ->

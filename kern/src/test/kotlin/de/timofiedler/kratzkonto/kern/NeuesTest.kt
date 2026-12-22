@@ -79,6 +79,8 @@ class NeuesTest {
         assertEquals(t.daten.pruefsummeVoll(), h.daten.pruefsummeVoll())
         t.bewerten(b.id, 5)
         assertTrue("gleiche Note verschickt nichts", t.daten.offen.isEmpty())
+        h.aendern(b.id, t.daten.ich, uhr, 200, ""); rund(h, t)
+        assertEquals("Kratzer getauscht, Krallen weg", 0, t.daten.krallen(t.daten.buchungen[b.id]!!))
         val geschenk = t.ueberweisen(60, "")!!; rund(t, h)
         h.bewerten(geschenk.id, 3); assertNull(h.daten.bewertungen[geschenk.id])
     }
@@ -200,13 +202,43 @@ class NeuesTest {
 
         val neu = buch()
         neu.wiederherstellen(Sicherung.lesen(text.replace("\n", "\r\n")))
-        assertTrue(neu.daten.angemeldet); assertNotEquals(t.daten.geraet, neu.daten.geraet)
+        assertFalse("erst sagen, wer man ist", neu.daten.angemeldet); assertNotEquals(t.daten.geraet, neu.daten.geraet)
+        neu.uebernehmen(t.daten.ich)
         assertEquals("schon vor dem Abgleich benutzbar", 700, neu.daten.saldo(neu.daten.ich))
         val e = rund(neu, h)
         assertTrue("die alte Sicherung macht auf dem anderen Handy nichts kaputt: $e", e.none { it is Ereignis.Geaendert && it.neu.sek == 100L })
         assertEquals(h.daten.buchungen, neu.daten.buchungen); assertEquals(150, h.daten.buchungen[b.id]!!.sek)
         assertEquals(h.daten.pruefsummeVoll(), neu.daten.pruefsummeVoll())
         assertTrue(neu.daten.andereKannMehr)
+    }
+
+    @Test fun sync_beideHandysWegBeideSpielenDieselbeSicherungEin() {
+        val (t, h) = paar()
+        t.buchen(t.daten.ich, uhr, 100); rund(t, h)
+        val text = Sicherung.schreiben(t.daten, uhr)
+        val a = buch(); val b = buch()
+        a.wiederherstellen(Sicherung.lesen(text)); b.wiederherstellen(Sicherung.lesen(text))
+        rund(a, b)
+        a.uebernehmen(t.daten.ich); b.uebernehmen(h.daten.ich)
+        rund(a, b)
+        assertEquals("Timo", a.daten.meine!!.name); assertEquals("Hanna", b.daten.meine!!.name)
+        assertTrue(a.daten.andereKannMehr && b.daten.andereKannMehr)
+        a.ueberweisen(60, ""); rund(a, b)
+        assertEquals(640, b.daten.saldo(t.daten.ich))
+    }
+
+    @Test fun sicherungOhneZweitePersonGehtDirektWeiter() {
+        val t = buch(); t.eroeffnen("Timo", "🐻", 600, 300, "x")
+        val neu = buch(); neu.wiederherstellen(Sicherung.lesen(Sicherung.schreiben(t.daten, uhr)))
+        assertTrue(neu.daten.angemeldet); assertEquals("Timo", neu.daten.meine!!.name)
+    }
+
+    @Test fun sync_umzugWartetAufBeideLeute() {
+        val (t, _) = paar()
+        val neu = buch(); neu.beitreten(t.daten.code, "", "", "http://127.0.0.1:9")
+        val nurTimo = Geheim(t.daten.code).verschluesseln(Format.zeile("K1", "fremd", "0", 1) + "\n" + Format.schreiben(t.daten.meine!!))
+        neu.verarbeiten(neu.daten.geraet, listOf(Post("x", nurTimo)))
+        assertEquals("keine dritte Person erfinden", 1, neu.daten.personen.size); assertFalse(neu.daten.angemeldet)
     }
 
     @Test fun kaputteSicherungFaelltAuf() {

@@ -24,8 +24,9 @@ import java.util.concurrent.TimeUnit
 class PostWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     override suspend fun doWork(): Result {
         val app = applicationContext.app
+        val geklappt = app.abgleichen()
         app.versionPruefen()
-        return if (app.abgleichen()) Result.success() else Result.retry()
+        return if (geklappt) Result.success() else Result.retry()
     }
 }
 

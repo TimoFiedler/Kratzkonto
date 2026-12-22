@@ -228,6 +228,7 @@ class GesamtTest {
         app.verlassen()
         tippe("Sicherung wiederherstellen")
         finde(By.textStartsWith("Kratzkonto-")).click()
+        finde(By.textContains("Ich bin Timo")).click()
         warte("Konto ist wieder da") { app.daten.value.angemeldet }
         assertEquals(vorher.buchungen, app.daten.value.buchungen)
         assertEquals(vorher.saldo(vorher.ich), app.daten.value.saldo(app.daten.value.ich))

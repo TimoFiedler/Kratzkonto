@@ -135,7 +135,8 @@ data class Daten(
     /** Echtes Kratzen, ohne Überweisungen. */
     fun sitzungen() = gueltige().filter { it.gekratzt }
 
-    fun krallen(b: Buchung) = bewertungen[b.id]?.krallen ?: 0
+    /** Zählt nur von der gekratzten Person. Wird der Kratzer nachträglich getauscht, verfällt die Bewertung. */
+    fun krallen(b: Buchung) = bewertungen[b.id]?.takeIf { it.von != b.kratzer }?.krallen ?: 0
 
     fun auszug() = gueltige().sortedByDescending { it.beginn }
 

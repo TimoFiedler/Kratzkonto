@@ -227,6 +227,7 @@ class App : Application() {
 
     fun beitreten(code: String, name: String, emoji: String, server: String) {
         buch.beitreten(code, name, emoji, server)
+        zuletztAufgefrischt = 0
         hintergrundEinrichten()
         anstossen()
     }
@@ -256,7 +257,7 @@ class App : Application() {
      */
     fun einladungOffen(an: Boolean) {
         einladungSchluss?.cancel()
-        if (!an) einladungSchluss = scope.launch {
+        if (!an) einladungSchluss = scope.launch(Dispatchers.Main) {
             delay(1_500)
             einladungJob?.cancel()
             kurz.value = null

@@ -50,7 +50,7 @@ Auf dem Handy, das noch läuft, **Mehr → Neues Handy verbinden** öffnen. Es m
 
 ## Sicherung
 
-Die Daten liegen nur auf den beiden Handys. Unter **Mehr → Sicherung speichern** landet das ganze Konto in einer Textdatei. Einspielen geht auf dem Startbildschirm mit **Sicherung wiederherstellen**. Was seit der Sicherung passiert ist, holt sich die App vom anderen Handy. In der Datei steckt auch der Zugang zum Konto, also nicht herumliegen lassen.
+Die Daten liegen nur auf den beiden Handys. Unter **Mehr → Sicherung speichern** landet das ganze Konto in einer Textdatei. Einspielen geht auf dem Startbildschirm mit **Sicherung wiederherstellen**, danach sucht man aus, wer man ist. Was seit der Sicherung passiert ist, holt sich die App vom anderen Handy. In der Datei steckt auch der Zugang zum Konto, also nicht herumliegen lassen.
 
 ## Verschiedene Versionen
 

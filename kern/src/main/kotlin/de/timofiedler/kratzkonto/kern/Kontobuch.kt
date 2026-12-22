@@ -86,15 +86,18 @@ class Kontobuch(
 
     /** Neues Handy: Das Konto hat schon zwei Leute, und eine davon bin ich. */
     fun uebernehmen(person: String) = gesperrt {
-        if (person in daten.personen) setzen(daten.copy(ich = person, wartet = false))
+        if (person in daten.personen) setzen(daten.copy(ich = person, wartet = false, hallo = true))
     }
 
-    /** Sicherung einspielen. Zählt als neues Gerät, alles Weitere klärt der normale Abgleich. */
+    /**
+     * Sicherung einspielen. Zählt als neues Gerät, alles Weitere klärt der normale Abgleich.
+     * Bei zwei Leuten muss man danach sagen, wer man ist: Vielleicht spielen gerade beide dieselbe Datei ein.
+     */
     fun wiederherstellen(d: Daten) = gesperrt {
         eilig.clear()
         setzen(
             d.copy(
-                geraet = Geheim.id(), wartet = false, hallo = true, seit = "all", gesehen = emptyList(), letzterAbruf = 0,
+                geraet = Geheim.id(), ich = if (d.personen.size > 1) "" else d.ich, wartet = d.personen.size > 1, wunschName = "", hallo = true, seit = "all", gesehen = emptyList(), letzterAbruf = 0,
                 versuche = 0, live = null, juckreiz = null, stufe = Daten.STUFE, stufen = emptyMap(),
                 offen = d.alle().map { it.schluessel }.toSet()
             )
@@ -268,7 +271,7 @@ class Kontobuch(
                     "L" -> runCatching { Live(f[1], f[2].toLong(), f[3].toLong(), f[4] == "1", f[5].toLong()) }
                         .getOrNull()?.let { d = d.copy(live = it) }
                     "J" -> if (!leise && f.size > 3 && jetzt() - (f[3].toLongOrNull() ?: 0) < Juckreiz.HALTBAR) {
-                        val j = Juckreiz(f[1], f[2].take(120), Format.punkt(f, 4), jetzt())
+                        val j = Juckreiz(f[1], f[2].take(120), Format.punkt(f, 4), minOf(jetzt(), f[3].toLong()))
                         d = d.copy(juckreiz = j)
                         ereignisse += Ereignis.Juckt(j.person, j.text, j.punkt)
                     }
@@ -286,8 +289,9 @@ class Kontobuch(
             seit = post.lastOrNull()?.id ?: d.seit, letzterAbruf = jetzt(),
             gesehen = (d.gesehen + post.map { it.id }).takeLast(100)
         )
-        if (d.wartet && d.personen.size == 1) {
-            val ich = Person(Geheim.id(), d.wunschName.ifEmpty { "Neu hier" }, d.wunschEmoji, 1, d.geraet)
+        // Ohne Wunschnamen zieht nur jemand um. Dann warten, bis beide Leute geladen sind.
+        if (d.wartet && d.personen.size == 1 && d.wunschName.isNotEmpty()) {
+            val ich = Person(Geheim.id(), d.wunschName, d.wunschEmoji, 1, d.geraet)
             d = d.copy(ich = ich.id, wartet = false, personen = d.personen + (ich.id to ich), offen = d.offen + ich.schluessel)
         } else if (!d.wartet && gleich != null) {
             d = when {

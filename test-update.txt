@@ -1,0 +1,8 @@
+
+de.timofiedler.kratzkonto.UpdateTest:.
+
+Time: 8.886
+
+OK (1 test)
+
+

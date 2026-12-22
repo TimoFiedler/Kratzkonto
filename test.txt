@@ -1,0 +1,10 @@
+
+de.timofiedler.kratzkonto.GesamtTest:....
+de.timofiedler.kratzkonto.UpdateTest:
+de.timofiedler.kratzkonto.UpdateTest:
+
+Time: 208.577
+
+OK (5 tests)
+
+

@@ -1,0 +1,139 @@
+/home/runner/work/Kratzkonto/Kratzkonto/app/build.gradle.kts:14: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
+        targetSdk = 35
+        ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "OldTargetApi":
+   When your application runs on a version of Android that is more recent than
+   your targetSdkVersion specifies that it has been tested with, various
+   compatibility modes kick in. This ensures that your application continues
+   to work, but it may look out of place. For example, if the targetSdkVersion
+   is less than 14, your app may get an option button in the UI.
+
+   To fix this issue, set the targetSdkVersion to the highest available value.
+   Then test your app to make sure everything works correctly. You may want to
+   consult the compatibility notes to see what changes apply to each version
+   you are adding support for:
+   https://developer.android.com/reference/android/os/Build.VERSION_CODES.html
+   as well as follow this guide:
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.
+   html
+
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.html
+
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/AndroidManifest.xml:50: Warning: Expecting android:screenOrientation="unspecified" or "fullSensor" for this activity so the user can use the application in any orientation and provide a great experience on Chrome OS devices [LockedOrientationActivity]
+            android:screenOrientation="portrait"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "LockedOrientationActivity":
+   The <activity> element should not be locked to any orientation so that
+   users can take advantage of the multi-window environments and larger
+   screens available on Android. To fix the issue, consider declaring the
+   corresponding activity element with `screenOrientation="unspecified"`or
+   fullSensor attribute.
+
+   https://developer.android.com/topic/arc/window-management
+
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/java/de/timofiedler/kratzkonto/ui/EinladungsBlatt.kt:136: Warning: Modifier parameter should be named modifier [ModifierParameter from androidx.compose.ui]
+private fun QrCode(text: String, m: Modifier) {
+                                 ~
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/java/de/timofiedler/kratzkonto/ui/Kratzkarte.kt:45: Warning: Modifier parameter should be named modifier [ModifierParameter from androidx.compose.ui]
+fun Kratzkarte(kopf: String, stand: String, fuss: String, m: Modifier = Modifier) {
+                                                          ~
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/java/de/timofiedler/kratzkonto/ui/Rueckenkarte.kt:52: Warning: Modifier parameter should be named modifier [ModifierParameter from androidx.compose.ui]
+fun Rueckenkarte(punkt: Punkt?, m: Modifier = Modifier, tippen: ((Punkt) -> Unit)? = null) {
+                                ~
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/java/de/timofiedler/kratzkonto/ui/Teile.kt:64: Warning: Modifier parameter should be named modifier [ModifierParameter from androidx.compose.ui]
+    text: String, m: Modifier = Modifier, @DrawableRes icon: Int? = null, voll: Boolean = true, an: Boolean = true,
+                  ~
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/java/de/timofiedler/kratzkonto/ui/Teile.kt:93: Warning: Modifier parameter should be named modifier [ModifierParameter from androidx.compose.ui]
+fun Kasten(m: Modifier = Modifier, innen: PaddingValues = PaddingValues(16.dp), inhalt: @Composable ColumnScope.() -> Unit) {
+           ~
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/java/de/timofiedler/kratzkonto/ui/Teile.kt:101: Warning: Modifier parameter should be named modifier [ModifierParameter from androidx.compose.ui]
+fun Abschnitt(titel: String, m: Modifier = Modifier) =
+                             ~
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/java/de/timofiedler/kratzkonto/ui/Teile.kt:114: Warning: Modifier parameter should be named modifier [ModifierParameter from androidx.compose.ui]
+fun <T> Schalter(werte: List<Pair<T, String>>, gewaehlt: T, m: Modifier = Modifier, wahl: (T) -> Unit) {
+                                                            ~
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/java/de/timofiedler/kratzkonto/ui/Teile.kt:151: Warning: Modifier parameter should be named modifier [ModifierParameter from androidx.compose.ui]
+    wert: String, name: String, m: Modifier = Modifier, zeilen: Int = 1, tasten: KeyboardOptions = KeyboardOptions.Default,
+                                ~
+
+   Explanation for issues of type "ModifierParameter":
+   The first (or only) Modifier parameter in a Composable function should
+   follow the following rules:
+   - Be named modifier
+   - Have a type of Modifier
+   - Either have no default value, or have a default value of Modifier
+   - If optional, be the first optional parameter in the parameter list
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.ui
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/AndroidManifest.xml:50: Warning: Should not restrict activity to fixed orientation. This may not be suitable for different form factors, causing the app to be letterboxed. [DiscouragedApi]
+            android:screenOrientation="portrait"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "DiscouragedApi":
+   Discouraged APIs are allowed and are not deprecated, but they may be unfit
+   for common use (e.g. due to slow performance or subtle behavior).
+
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/AndroidManifest.xml:19: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
+        android:allowBackup="false"
+                             ~~~~~
+
+   Explanation for issues of type "DataExtractionRules":
+   Before Android 12, the attributes android:allowBackup and
+   android:fullBackupContent were used to configure all forms of backup,
+   including cloud backups, device-to-device transfers and adb backup.
+
+   In Android 12 and higher, these attributes have been deprecated and will
+   only apply to cloud backups. You should instead use the attribute
+   android:dataExtractionRules, specifying an @xml resource that configures
+   which files to back up, for cloud backups and for device-to-device
+   transfers, separately. If your minSdkVersion supports older versions,
+   you'll still want to specify an android:fullBackupContent resource if the
+   default behavior is not right for your app.
+
+   https://developer.android.com/about/versions/12/backup-restore#xml-changes
+   https://goo.gle/DataExtractionRules
+
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/res/mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 26. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]
+
+   Explanation for issues of type "ObsoleteSdkInt":
+   This check flags version checks that are not necessary, because the
+   minSdkVersion (or surrounding known API level) is already at least as high
+   as the version checked for.
+
+   Similarly, it also looks for resources in -vNN folders, such as values-v14
+   where the version qualifier is less than or equal to the minSdkVersion,
+   where the contents should be merged into the best folder.
+
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/res/values/texte.xml:5: Warning: The resource R.string.zxing_app_name appears to be unused [UnusedResources]
+    <string name="zxing_app_name">Einladung scannen</string>
+            ~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/res/values/texte.xml:6: Warning: The resource R.string.zxing_button_ok appears to be unused [UnusedResources]
+    <string name="zxing_button_ok">OK</string>
+            ~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/res/values/texte.xml:7: Warning: The resource R.string.zxing_msg_default_status appears to be unused [UnusedResources]
+    <string name="zxing_msg_default_status">QR-Code auf dem anderen Handy ins Bild halten</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Kratzkonto/Kratzkonto/app/src/main/res/values/texte.xml:8: Warning: The resource R.string.zxing_msg_camera_framework_bug appears to be unused [UnusedResources]
+    <string name="zxing_msg_camera_framework_bug">Die Kamera macht gerade nicht mit. Nimm so lange die sechs Ziffern.</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedResources":
+   Unused resources make applications larger and slow down builds.
+
+
+   The unused resource check can ignore tests. If you want to include
+   resources that are only referenced from tests, consider packaging them in a
+   test source set instead.
+
+   You can include test sources in the unused resource check by setting the
+   system property lint.unused-resources.include-tests =true, and to exclude
+   them (usually for performance reasons), use
+   lint.unused-resources.exclude-tests =true.
+   ,
+
+0 errors, 17 warnings

@@ -8,6 +8,10 @@ Ein Zeitkonto fürs Rückenkratzen, für zwei Personen auf zwei Android-Handys. 
 |---|---|---|---|
 | ![Konto](docs/bilder/konto.png) | ![Stoppuhr](docs/bilder/stoppuhr.png) | ![Auszug](docs/bilder/auszug.png) | ![Dunkel](docs/bilder/dunkel.png) |
 
+| Einladung | Rückenkarte | Überweisen | Auswertung |
+|---|---|---|---|
+| ![Einladung](docs/bilder/einladung.png) | ![Rückenkarte](docs/bilder/rueckenkarte.png) | ![Überweisen](docs/bilder/ueberweisen.png) | ![Auswertung](docs/bilder/auswertung.png) |
+
 ## Beispiel
 
 Timo hat 10 Minuten auf dem Konto, Hanna 5. Hanna kratzt Timo 5 Minuten. Danach hat Timo 5 und Hanna 10. Ins Minus rutschen ist erlaubt, das heißt dann Dispo.
@@ -16,8 +20,11 @@ Timo hat 10 Minuten auf dem Konto, Hanna 5. Hanna kratzt Timo 5 Minuten. Danach 
 
 1. APK auf beiden Handys laden und öffnen. Android fragt beim ersten Mal, ob der Browser Apps installieren darf. Das muss man einmal erlauben.
 2. Auf dem ersten Handy **Konto eröffnen**, Namen und Startguthaben eintragen.
-3. **Einladung schicken**, zum Beispiel per WhatsApp.
-4. Auf dem zweiten Handy **Ich habe einen Code** wählen und die Nachricht einfügen. Alternativ die Nachricht direkt mit Kratzkonto teilen oder den Code abtippen.
+3. **Einladen** antippen. Dort gibt es drei Wege, einer reicht:
+   - **QR-Code**, den das andere Handy in der App scannt.
+   - **Sechs Ziffern** zum Abtippen. Sie gelten nur, solange die Einladung offen ist, wechseln alle zehn Minuten und funktionieren genau einmal.
+   - **Link** per WhatsApp, Signal oder was ihr sonst nutzt. Er führt auf eine kleine Seite mit Download und „Einladung annehmen“. Ist die Seite nicht erreichbar, verschickt die App eine Nachricht mit Code, die man kopiert und einfügt.
+4. Auf dem zweiten Handy **Einladung annehmen**, danach Namen und Gesicht aussuchen. Wer schon ein leeres Konto eröffnet hat, kann die Einladung trotzdem annehmen, das leere Konto wird ersetzt.
 5. Benachrichtigungen erlauben, sonst bekommt man Änderungen nicht mit.
 
 Manche Hersteller (Xiaomi, Samsung, Huawei) beenden Apps im Hintergrund. Falls Meldungen ausbleiben: in den Android-Einstellungen bei Kratzkonto den Akku auf „Nicht eingeschränkt“ stellen.
@@ -28,13 +35,26 @@ Manche Hersteller (Xiaomi, Samsung, Huawei) beenden Apps im Hintergrund. Falls M
 - **Vor dem Buchen prüfen:** Dauer, Kratzer, Datum und Notiz lassen sich anpassen.
 - **Nachtragen, ändern, löschen, zurückholen.** Die andere Person bekommt jedes Mal eine Benachrichtigung mit altem und neuem Wert.
 - **Farben:** acht Paletten, dazu Haupt- und Zweitfarbe frei wählbar, Tönung vom Hintergrund, hell, dunkel oder schwarz. Die Schrift bleibt bei jeder Wahl lesbar.
-- **Mein Rücken juckt:** schickt dem anderen Handy einen Hilferuf.
+- **Mein Rücken juckt:** auf den gezeichneten Rücken tippen, wo es juckt. Das andere Handy zeigt die Stelle und kann mit „Kratzen starten“, „Komme gleich“ oder „Später“ antworten. Die Stelle wird beim Buchen als Notiz vorgeschlagen.
+- **Zeit überweisen:** Minuten verschenken, mit Verwendungszweck. Zählt nicht als gekratzt.
+- **Krallen vergeben:** Wer gekratzt wurde, bewertet mit 1 bis 5 Krallen.
+- **Auswertung** im Auszug: die letzten sieben Tage, längste Sitzung, Lieblingsstelle, Ränge und Stempelkarte.
+- **Widget** mit beiden Kontoständen und Knopf zur Stoppuhr. Pause und Stopp gehen auch aus der Benachrichtigung.
 - **Live-Anzeige**, wenn beim anderen gerade die Stoppuhr läuft.
-- Ränge, Stempelkarte und eine Strichliste für jede volle Minute. Die Karte auf der Startseite kann man zerkratzen.
+- Eine Strichliste für jede volle Minute. Die Karte auf der Startseite kann man zerkratzen.
+- Einmal am Tag schaut die App auf GitHub nach einer neuen Version. Gibt es eine, steht das unter **Mehr**.
 
 ## Neues Handy
 
-Den Code findet man unter **Mehr → Verbindung**. Auf dem neuen Handy eingeben und auswählen, wer man ist. Das andere Handy muss die App dafür einmal öffnen, denn dort liegen die Daten. Gehen beide Handys gleichzeitig verloren, ist das Konto weg.
+Auf dem Handy, das noch läuft, **Mehr → Neues Handy verbinden** öffnen. Es muss nicht das alte sein, das von der anderen Person geht genauso. Auf dem neuen Handy scannen, Ziffern abtippen oder den Link öffnen und auswählen, wer man ist.
+
+## Sicherung
+
+Die Daten liegen nur auf den beiden Handys. Unter **Mehr → Sicherung speichern** landet das ganze Konto in einer Textdatei. Einspielen geht auf dem Startbildschirm mit **Sicherung wiederherstellen**, danach sucht man aus, wer man ist. Was seit der Sicherung passiert ist, holt sich die App vom anderen Handy. In der Datei steckt auch der Zugang zum Konto, also nicht herumliegen lassen.
+
+## Verschiedene Versionen
+
+1.0.0 und 1.1.0 gleichen miteinander ab. Überweisen und Krallen gibt es erst, wenn beide Handys mindestens 1.1.0 haben.
 
 ## Datenschutz
 
@@ -43,7 +63,10 @@ Es gibt keine Anmeldung und keinen eigenen Server. Die Handys schicken sich Nach
 - Alles wird auf dem Handy mit AES-256-GCM verschlüsselt. Schlüssel und Kanalname entstehen aus dem Einladungscode (80 Bit Zufall).
 - ntfy.sh sieht IP-Adressen, Zeitpunkte und verschlüsselten Text, aber keine Namen, Zeiten oder Notizen.
 - Nachrichten bleiben dort in der Regel zwölf Stunden liegen. War ein Handy länger offline, schickt das andere seinen Stand noch mal.
-- Wer den Code hat, kann mitlesen und buchen. Er gehört also nur an die eine Person.
+- Wer die Einladung hat, kann mitlesen und buchen. Sie gehört also nur an die eine Person.
+- Im Link steht alles Private hinter dem `#`. Diesen Teil schickt ein Browser nie an den Webserver.
+- Die sechs Ziffern sind nicht der Schlüssel. Sie bestimmen nur einen Kanal, auf dem beide Handys per ECDH (P-256) einen Schlüssel aushandeln. Damit geht die echte Einladung verschlüsselt rüber, an genau ein Gerät. Wer nur mitliest, hat nichts davon. Wer die Ziffern kennt oder errät und schneller ist, bekommt die Einladung, und das richtige Handy bekommt eine Absage. Dann besser ein neues Konto eröffnen. Gegen einen Server, der sich aktiv dazwischenhängt, schützen sechs Ziffern nicht. Wer das ausschließen will, scannt den QR-Code.
+- Für die Einladungsseite und die Suche nach Updates fragt die App GitHub. Dabei geht nichts über das Konto mit.
 
 ### Eigener Server
 
@@ -69,9 +92,10 @@ services:
 | Ordner | Inhalt |
 |---|---|
 | `kern/` | Buchungen, Abgleich, Verschlüsselung, Farbrechnung. Reines Kotlin ohne Android. |
-| `app/` | Oberfläche (Jetpack Compose), Benachrichtigungen, Hintergrunddienst |
+| `app/` | Oberfläche (Jetpack Compose), Benachrichtigungen, Hintergrunddienst, Widget |
+| `docs/` | Einladungsseite für GitHub Pages |
 
-Jede Änderung wird zuerst lokal gespeichert und dann verschickt. Jeder Datensatz hat eine Versionsnummer, die höhere gewinnt. Jede Nachricht trägt eine Prüfsumme über das ganze Konto. Stimmt sie nach dem Einspielen nicht überein, tauschen beide Handys ihren kompletten Stand aus.
+Jede Änderung wird zuerst lokal gespeichert und dann verschickt. Jeder Datensatz hat eine Versionsnummer, die höhere gewinnt. Neue Felder kommen immer hinten dran, damit ältere Versionen sie überlesen können. Jede Nachricht trägt eine Prüfsumme über das ganze Konto. Stimmt sie nach dem Einspielen nicht überein, tauschen beide Handys ihren kompletten Stand aus.
 
 ### Selbst bauen
 
@@ -82,9 +106,11 @@ gradle :kern:test            # Tests ohne Emulator
 gradle :app:assembleDebug
 ```
 
+Die Tests bauen den Kern von 1.0.0 aus dem Git-Tag mit und lassen beide Versionen miteinander reden. Fehlt der Tag, hilft `git fetch origin tag v1.0.0`.
+
 Mit `NTFY_URL=http://localhost:2586` laufen die Abgleich-Tests gegen einen echten ntfy-Server statt gegen den eingebauten Nachbau.
 
-Bei jedem Push baut GitHub Actions die App, testet sie gegen einen echten ntfy-Server und klickt sie im Emulator einmal komplett durch. Bilder und Logs davon liegen im Branch `testlauf`.
+Bei jedem Push baut GitHub Actions die App, testet sie gegen einen echten ntfy-Server, spielt sie im Emulator über eine benutzte 1.0.0 und klickt sie einmal komplett durch. Bilder und Logs davon liegen im Branch `testlauf`.
 
 ### Neue Version veröffentlichen
 
@@ -96,8 +122,16 @@ export KRATZ_PASSWORT=...
 gradle :app:assembleRelease
 ```
 
+Die APK gehört als `Kratzkonto-x.y.z.apk` an ein Release mit dem Tag `vx.y.z`. Danach suchen die App und die Einladungsseite.
+
 Vorher `versionCode` und `versionName` in `app/build.gradle.kts` hochzählen.
 
-## Schrift
+### Einladungsseite
+
+`docs/index.html` läuft über GitHub Pages: **Settings → Pages → Deploy from a branch**, Branch `main`, Ordner `/docs`.
+
+## Schrift und Bibliotheken
 
 [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), SIL Open Font License, siehe `SCHRIFT-LIZENZ.txt`.
+
+QR-Codes: [ZXing](https://github.com/zxing/zxing) und [zxing-android-embedded](https://github.com/journeyapps/zxing-android-embedded), Apache License 2.0.

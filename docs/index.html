@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kratzkonto</title>
+<meta name="description" content="Zeitkonto fürs Rückenkratzen, für zwei Personen auf zwei Android-Handys.">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef9f4">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121a17">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231f6b4e'/%3E%3Cpath d='M8.5 3.2C5.6 8 4.4 13.6 4.6 20.4 6.4 14.2 7.6 8.8 8.5 3.2ZM14 2c-3.2 6-4.2 12.8-3.6 20.4C12.4 15.2 13.6 8.6 14 2ZM19.4 3.2c-2.8 4.8-3.6 10.4-2.8 17.2 1.6-6.2 2.6-11.6 2.8-17.2Z' fill='%23f7f1e3'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Bricolage;font-weight:400;font-display:swap;src:url(schrift/bricolage_regular.woff2) format("woff2")}
+@font-face{font-family:Bricolage;font-weight:600;font-display:swap;src:url(schrift/bricolage_semibold.woff2) format("woff2")}
+@font-face{font-family:Bricolage;font-weight:800;font-display:swap;src:url(schrift/bricolage_extrabold.woff2) format("woff2")}
+:root{color-scheme:light dark;
+--grund:light-dark(#eef9f4,#121a17);--flaeche:light-dark(#fafefc,#1b2722);--flaeche2:light-dark(#dcf1e8,#283a32);
+--linie:light-dark(#c8dbd3,#3d5249);--schrift:light-dark(#0e2a1f,#ebf4f0);--leise:light-dark(#486458,#a2b5ac);
+--haupt:#1f6b4e;--auf:#fff;--zweit:#e07a3f;--warn:light-dark(#9a4413,#eea37b)}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--grund);color:var(--schrift);font:17px/1.45 Bricolage,system-ui,sans-serif;min-height:100vh}
+main{max-width:460px;margin:auto;padding:24px 20px 40px;display:grid;gap:18px}
+h1{font-size:28px;line-height:1.18;font-weight:800;overflow-wrap:anywhere}
+h2{font-size:20px;line-height:1.25;font-weight:600}
+p{color:var(--leise)}
+a{color:inherit}
+.karte{position:relative;overflow:hidden;min-height:196px;border-radius:22px;background:var(--haupt);color:var(--auf);padding:20px 22px 30px;display:flex;flex-direction:column;justify-content:space-between}
+.karte::after{content:"";position:absolute;inset:auto 0 0;height:12px;background:var(--zweit)}
+.karte p{color:inherit;font-size:15px}
+.karte .oben{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.karte svg{width:26px;height:26px;fill:currentColor}
+.karte strong{font-size:56px;line-height:1.1;font-weight:800;font-feature-settings:"tnum"}
+.kasten{background:var(--flaeche);border:1px solid var(--linie);border-radius:16px;padding:16px;display:grid;gap:12px}
+.knopf{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:12px 18px;border-radius:14px;background:var(--haupt);color:var(--auf);font-weight:600;font-size:16px;text-decoration:none}
+.knopf.leer{background:var(--flaeche);color:var(--schrift);border:1px solid var(--linie)}
+.klein{font-size:14px}
+.warn{color:var(--warn)}
+:focus-visible{outline:3px solid var(--zweit);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <div class="karte">
+    <div class="oben"><span>Kratzkonto</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.2C5.6 8 4.4 13.6 4.6 20.4 6.4 14.2 7.6 8.8 8.5 3.2ZM14 2c-3.2 6-4.2 12.8-3.6 20.4C12.4 15.2 13.6 8.6 14 2ZM19.4 3.2c-2.8 4.8-3.6 10.4-2.8 17.2 1.6-6.2 2.6-11.6 2.8-17.2Z"/></svg></div>
+    <strong>0:00</strong>
+    <p id="fuss">Noch niemand</p>
+  </div>
+
+  <h1 id="titel">Rücken kratzen, sauber abgerechnet.</h1>
+  <p id="text">Wer kratzt, bekommt die Minuten gutgeschrieben. Wer genießt, zahlt. Zwei Handys, ein Konto, kein Streit.</p>
+
+  <section class="kasten" id="falsch" hidden>
+    <h2>Das hier ist kein Android-Handy</h2>
+    <p id="falschText">Kratzkonto gibt es nur für Android. Fürs iPhone ist nichts geplant.</p>
+  </section>
+
+  <section class="kasten" id="laden">
+    <h2 id="ladenTitel">App laden</h2>
+    <p class="warn" id="fehlt" hidden>Die App ist noch nicht auf dem Handy. Erst laden und installieren, dann noch mal auf „Einladung annehmen“.</p>
+    <a class="knopf" id="apk" href="https://github.com/TimoFiedler/Kratzkonto/releases/latest">App laden</a>
+    <p class="klein">Android fragt beim ersten Mal, ob der Browser Apps installieren darf. Das muss man einmal erlauben. <span id="version"></span></p>
+  </section>
+
+  <section class="kasten" id="annehmen" hidden>
+    <h2>2. Hierher zurück und annehmen</h2>
+    <a class="knopf" id="link" href="#">Einladung annehmen</a>
+    <p class="klein">Tut sich nichts? Den Link aus der Nachricht kopieren und in der App einfügen.</p>
+  </section>
+
+  <p class="klein"><a href="https://github.com/TimoFiedler/Kratzkonto">Quellcode und Anleitung auf GitHub</a></p>
+  <noscript><p>Ohne JavaScript geht hier nur der Download. Den Link kannst du kopieren und in der App einfügen.</p></noscript>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const REPO = "TimoFiedler/Kratzkonto";
+const android = /Android/i.test(navigator.userAgent);
+
+// Alles hinter dem # bleibt im Browser. Es geht weder an GitHub noch sonst wohin.
+function einladung() {
+  const teile = location.hash.slice(1).split("&");
+  const code = (teile.shift() || "").toUpperCase();
+  if (!/^[0-9A-Z]{4}(-?[0-9A-Z]{4}){3}$/.test(code)) return null;
+  const w = {};
+  for (const t of teile) {
+    const i = t.indexOf("=");
+    try { w[t.slice(0, i)] = decodeURIComponent(t.slice(i + 1)); } catch { /* kaputte Kodierung, dann eben ohne */ }
+  }
+  return {
+    code,
+    server: /^https?:\/\/[A-Za-z0-9.:\/_-]+$/.test(w.server || "") ? w.server : "",
+    name: (w.n || "").trim().slice(0, 24),
+    umzug: w.u === "1",
+    fehlt: w.fehlt === "1",
+  };
+}
+
+// Öffnet kratzkonto://beitreten in der App. Fehlt sie, kommt der Browser hierher zurück.
+function appLink(e) {
+  const daten = (e.server ? "&server=" + e.server : "") + (e.name ? "&n=" + encodeURIComponent(e.name) : "") + (e.umzug ? "&u=1" : "");
+  const zurueck = location.origin + location.pathname + "#" + e.code + daten + "&fehlt=1";
+  return "intent://beitreten?code=" + e.code + daten +
+    "#Intent;scheme=kratzkonto;package=de.timofiedler.kratzkonto;S.browser_fallback_url=" + encodeURIComponent(zurueck) + ";end";
+}
+
+function zeigen() {
+  const e = einladung();
+  $("falsch").hidden = android;
+  $("laden").hidden = !android && !!e;
+  $("annehmen").hidden = !e || !android;
+  $("fehlt").hidden = !e || !e.fehlt;
+  $("ladenTitel").textContent = e ? "1. App laden" : "App laden";
+  if (!e) return;
+  $("titel").textContent = e.umzug ? "Euer Kratzkonto auf dem neuen Handy" : e.name ? e.name + " lädt dich ein" : "Du bist eingeladen";
+  $("text").textContent = e.umzug
+    ? "Erst die App laden, dann die Einladung annehmen. Danach kannst du sagen, wer du bist."
+    : "Ihr führt ab jetzt ein Zeitkonto fürs Rückenkratzen. Wer kratzt, bekommt die Zeit gutgeschrieben, beim anderen geht sie ab.";
+  $("fuss").textContent = e.umzug ? "Zieht gerade um" : "Fehlt nur noch der andere Rücken";
+  $("falschText").textContent = "Öffne diesen Link auf einem Android-Handy. Fürs iPhone gibt es Kratzkonto leider nicht.";
+  if (android) $("link").href = appLink(e);
+}
+addEventListener("hashchange", zeigen);
+zeigen();
+
+// Neueste APK direkt verlinken. Klappt das nicht, bleibt der Link auf die Release-Seite.
+fetch("https://api.github.com/repos/" + REPO + "/releases/latest").then(r => r.ok ? r.json() : null).then(r => {
+  const apk = r && (r.assets || []).find(a => /\.apk$/.test(a.name));
+  if (!apk || !apk.browser_download_url.startsWith("https://github.com/" + REPO + "/")) return;
+  $("apk").href = apk.browser_download_url;
+  $("version").textContent = "Version " + r.tag_name.replace(/^v/, "") + ", " + (apk.size / 1048576).toFixed(1).replace(".", ",") + " MB.";
+}).catch(() => {});
+}
+</script>
+</body>
+</html>

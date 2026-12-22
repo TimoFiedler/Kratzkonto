@@ -3,6 +3,8 @@ package de.timofiedler.kratzkonto
 import de.timofiedler.kratzkonto.kern.Aussehen
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
+import android.widget.Toast
 import androidx.core.content.edit
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -11,12 +13,20 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import de.timofiedler.kratzkonto.kern.Angebot
+import de.timofiedler.kratzkonto.kern.Antwort
 import de.timofiedler.kratzkonto.kern.Daten
+import de.timofiedler.kratzkonto.kern.Einladung
 import de.timofiedler.kratzkonto.kern.Ereignis
+import de.timofiedler.kratzkonto.kern.Gast
+import de.timofiedler.kratzkonto.kern.Gastgeber
 import de.timofiedler.kratzkonto.kern.Kontobuch
+import de.timofiedler.kratzkonto.kern.Kurzcode
 import de.timofiedler.kratzkonto.kern.Stoppuhr
+import de.timofiedler.kratzkonto.kern.Version
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
@@ -28,16 +38,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 enum class Netz { UNBEKANNT, DA, WEG }
+
+/** Die sechs Ziffern, solange die Einladung auf dem Bildschirm ist. */
+data class KurzStand(val ziffern: String, val bis: Long, val verbunden: Boolean = false, val eingeloest: Boolean = false)
 
 class App : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -57,14 +74,19 @@ class App : Application() {
     val hinweise = zettel.receiveAsFlow()
 
     /** Einladung aus einem Link oder einer geteilten Nachricht. */
-    val eingang = MutableStateFlow<String?>(null)
+    val eingang = MutableStateFlow<Angebot?>(null)
 
-    /** Reiter, der als Nächstes gezeigt werden soll (z. B. nach Tipp auf eine Benachrichtigung). */
+    val kurz = MutableStateFlow<KurzStand?>(null)
+
+    /** Versionsnummer, falls es auf GitHub etwas Neueres gibt. */
+    val neueVersion = MutableStateFlow<String?>(null)
+
+    /** Reiter, der als Nächstes gezeigt werden soll, z. B. nach Tipp auf eine Benachrichtigung. "uhr" öffnet das Buchen. */
     val sprung = MutableStateFlow<String?>(null)
 
     private val lauscher = MutableStateFlow(emptySet<String>())
-    @Volatile var sichtbar = false
-        private set
+    private val vorne = MutableStateFlow(false)
+    val sichtbar get() = vorne.value
 
     override fun onCreate() {
         super.onCreate()
@@ -73,6 +95,7 @@ class App : Application() {
         uhr.value = Stoppuhr.aus(prefs.getString("uhr", null))
         aussehen.value = Aussehen.aus(prefs.getString("aussehen", null))
         sofort.value = prefs.getBoolean("sofort", true)
+        neueVersion.value = prefs.getString("neueVersion", null)?.takeIf { Version.neuer(it, BuildConfig.VERSION_NAME) }
         Meldungen.kanaeleAnlegen(this)
         if (daten.value.code.isNotEmpty()) hintergrundEinrichten()
         scope.launch {
@@ -80,6 +103,15 @@ class App : Application() {
                 .distinctUntilChanged()
                 .collectLatest { if (it.isNotEmpty()) lauschen() }
         }
+        scope.launch {
+            combine(daten.map { Widget.Stand.aus(it) }, aussehen) { s, a -> s to a }.distinctUntilChanged()
+                .collect { Widget.zeichnen(this@App) }
+        }
+    }
+
+    override fun onConfigurationChanged(neu: Configuration) {
+        super.onConfigurationChanged(neu)
+        Widget.zeichnen(this) // hell und dunkel
     }
 
     // ---- Abgleich ----
@@ -141,8 +173,17 @@ class App : Application() {
         scope.launch { abgleichen() }
     }
 
+    /** Für Knöpfe in Benachrichtigungen: Android gibt uns dort nur ein paar Sekunden. */
+    fun kurzAbgleichen(fertig: () -> Unit) {
+        val senden = scope.launch { abgleichen() }
+        scope.launch {
+            withTimeoutOrNull(8_000) { senden.join() }
+            fertig()
+        }
+    }
+
     fun lauschen(wer: String, an: Boolean) {
-        if (wer == "app") sichtbar = an
+        if (wer == "app") vorne.value = an
         lauscher.update { if (an) it + wer else it - wer }
     }
 
@@ -172,7 +213,8 @@ class App : Application() {
     }
 
     fun hinweis(text: String) {
-        zettel.trySend(text)
+        // Vor dem ersten Konto gibt es noch keine Leiste, in der Hinweise auftauchen könnten.
+        if (daten.value.angemeldet) zettel.trySend(text) else Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     }
 
     // ---- Konto ----
@@ -185,6 +227,7 @@ class App : Application() {
 
     fun beitreten(code: String, name: String, emoji: String, server: String) {
         buch.beitreten(code, name, emoji, server)
+        zuletztAufgefrischt = 0
         hintergrundEinrichten()
         anstossen()
     }
@@ -205,6 +248,102 @@ class App : Application() {
         tun { allesNochmal() }
     }
 
+    private var einladungJob: Job? = null
+    private var einladungSchluss: Job? = null
+
+    /**
+     * Solange die Einladung offen ist, gelten sechs Ziffern, alle zehn Minuten neue.
+     * Beim Drehen vom Bildschirm geht sie kurz zu und wieder auf, das soll die Ziffern nicht wechseln.
+     */
+    fun einladungOffen(an: Boolean) {
+        einladungSchluss?.cancel()
+        if (!an) einladungSchluss = scope.launch(Dispatchers.Main) {
+            delay(1_500)
+            einladungJob?.cancel()
+            kurz.value = null
+        } else if (einladungJob?.isActive != true) neueZiffern()
+    }
+
+    fun neueZiffern() {
+        einladungJob?.cancel()
+        kurz.value = null
+        einladungJob = scope.launch {
+            while (true) {
+                vorne.first { it } // Im Hintergrund laufen die alten Ziffern aus, neue gibt es erst wieder beim Hinsehen.
+                zehnMinutenBedienen()
+            }
+        }
+    }
+
+    private suspend fun zehnMinutenBedienen() {
+        val d = buch.daten
+        if (d.code.isEmpty()) return awaitCancellation()
+        val bis = System.currentTimeMillis() + Kurzcode.GILT_MS
+        val g = Gastgeber(d.server, Einladung.link(d), bis = bis)
+        fun stand(f: (KurzStand) -> KurzStand) = kurz.update { if (it?.ziffern == g.ziffern) f(it) else it }
+        kurz.value = KurzStand(g.ziffern, bis)
+        withTimeoutOrNull(Kurzcode.GILT_MS) {
+            launch { try { awaitCancellation() } finally { g.trennen() } }
+            while (true) {
+                try {
+                    withContext(Dispatchers.IO) {
+                        g.bedienen({ stand { it.copy(verbunden = true) } }) { stand { it.copy(eingeloest = true) } }
+                    }
+                } catch (_: IOException) {
+                    // gleich noch mal
+                }
+                ensureActive()
+                stand { it.copy(verbunden = false) }
+                delay(3_000)
+            }
+        }
+    }
+
+    /** Ziffern gegen die Einladung tauschen. null = Server nicht erreichbar. */
+    suspend fun einloesen(server: String, ziffern: String): Gast.Ergebnis? = coroutineScope {
+        val gast = Gast(server, ziffern)
+        val wache = launch { try { awaitCancellation() } finally { gast.abbrechen() } }
+        try {
+            withContext(Dispatchers.IO) { gast.holen() }
+        } catch (_: IOException) {
+            null
+        } finally {
+            wache.cancel()
+        }
+    }
+
+    private val seitenpruefung = Mutex()
+    private var seiteZuletztDa = 0L
+
+    /** Ist die Einladungsseite gerade da? Sonst geht der alte Text mit dem Code raus. */
+    suspend fun seiteErreichbar(): Boolean = seitenpruefung.withLock {
+        if (System.currentTimeMillis() - seiteZuletztDa in 0..3600_000L) return@withLock true
+        val da = withContext(Dispatchers.IO) { Abruf.text(Einladung.SEITE, 4_000)?.contains("kratzkonto://") == true }
+        if (da) seiteZuletztDa = System.currentTimeMillis()
+        da
+    }
+
+    /** Einmal am Tag bei GitHub nachsehen, nach einem Fehlschlag frühestens nach vier Stunden wieder. */
+    suspend fun versionPruefen() {
+        val jetzt = System.currentTimeMillis()
+        if (prefs.getLong("versionAb", 0) - jetzt in 1..TAG_MS) return
+        prefs.edit { putLong("versionAb", jetzt + TAG_MS / 6) }
+        val v = withContext(Dispatchers.IO) { Abruf.text(Abruf.NEUESTE, 10_000) }?.let(Version::ausAntwort) ?: return
+        prefs.edit { putLong("versionAb", jetzt + TAG_MS); putString("neueVersion", v) }
+        neueVersion.value = v.takeIf { Version.neuer(it, BuildConfig.VERSION_NAME) }
+    }
+
+    fun nachVersionSehen() {
+        scope.launch { versionPruefen() }
+    }
+
+    fun wiederherstellen(d: Daten) {
+        buch.wiederherstellen(d)
+        hintergrundEinrichten()
+        anstossen()
+    }
+
+    /** Abbrechen, bevor das Konto geladen ist. */
     fun verlassen() {
         PostDienst.stoppen(this)
         WorkManager.getInstance(this).cancelAllWork()
@@ -244,6 +383,18 @@ class App : Application() {
         if (lief) live(uhr.value, false)
     }
 
+    /** Aus der Benachrichtigung oder von der Rückenkarte. Eine laufende Uhr bleibt, wie sie ist. */
+    fun kratzenStarten() {
+        buch.antworten(Antwort.START)
+        Meldungen.juckreizWeg(this)
+        if (uhr.value.aktiv) anstossen() else uhrStart(buch.daten.ich)
+    }
+
+    fun antworten(a: Antwort) {
+        tun { antworten(a) }
+        Meldungen.juckreizWeg(this)
+    }
+
     fun uhrEinstellen(kratzer: String = uhr.value.kratzer, ziel: Long = uhr.value.zielSek) =
         uhrSetzen(uhr.value.copy(kratzer = kratzer, zielSek = ziel))
 
@@ -280,5 +431,7 @@ class App : Application() {
         if (sofort.value && daten.value.angemeldet) PostDienst.starten(this) else PostDienst.stoppen(this)
     }
 }
+
+private const val TAG_MS = 24 * 3600_000L
 
 val Context.app get() = applicationContext as App

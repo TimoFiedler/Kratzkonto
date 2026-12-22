@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -45,10 +47,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
-import de.timofiedler.kratzkonto.kern.Code
+import de.timofiedler.kratzkonto.kern.Einladung
 import kotlinx.coroutines.flow.collectLatest
 import de.timofiedler.kratzkonto.kern.Daten
 import de.timofiedler.kratzkonto.ui.AuszugSeite
+import de.timofiedler.kratzkonto.ui.Beitritt
 import de.timofiedler.kratzkonto.ui.BuchungsBlatt
 import de.timofiedler.kratzkonto.ui.EinstellungenSeite
 import de.timofiedler.kratzkonto.ui.Einstieg
@@ -77,13 +80,22 @@ class MainActivity : ComponentActivity() {
                 }
                 Box(Modifier.fillMaxSize().background(f.grund).semantics { testTagsAsResourceId = true }) {
                     val d by app.daten.collectAsState()
+                    val eingang by app.eingang.collectAsState()
+                    var annehmen by rememberSaveable { mutableStateOf(false) }
                     androidx.compose.runtime.CompositionLocalProvider(
                         androidx.compose.material3.LocalContentColor provides f.schrift
                     ) {
                         when {
                             d.code.isEmpty() -> Einstieg(app)
                             d.wartet -> Warten(app, d)
-                            else -> Huelle(app, d)
+                            d.leer && (annehmen || eingang != null) -> {
+                                LaunchedEffect(Unit) { annehmen = true }
+                                Beitritt(app, d) { annehmen = false }
+                            }
+                            else -> {
+                                LaunchedEffect(Unit) { annehmen = false }
+                                Huelle(app, d) { annehmen = true }
+                            }
                         }
                     }
                 }
@@ -100,6 +112,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         app.lauschen("app", true)
         app.dienstPruefen()
+        app.nachVersionSehen()
     }
 
     override fun onStop() {
@@ -108,15 +121,32 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun auswerten(i: Intent) {
+        // Aus der Liste der letzten Apps kommt der alte Auftrag noch mal. Der ist aber längst erledigt.
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         i.getStringExtra("reiter")?.let { app.sprung.value = it }
+        if (app.daten.value.angemeldet) when (i.getStringExtra("tun")) {
+            "kratzen" -> app.kratzenStarten()
+            "stopp" -> if (app.uhr.value.aktiv) {
+                if (app.uhr.value.laeuft) app.uhrPause()
+                app.sprung.value = "uhr"
+            }
+        }
         val text = when (i.action) {
             Intent.ACTION_VIEW -> i.dataString
             Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)
             else -> null
         } ?: return
+        val d = app.daten.value
+        val angebot = Einladung.lesen(text)
         when {
-            app.daten.value.code.isNotEmpty() -> app.hinweis("Du hast schon ein Konto. Entfern es erst in den Einstellungen.")
-            Code.finden(text) != null -> app.eingang.value = text
+            angebot == null -> app.hinweis("Da war keine Einladung drin.")
+            angebot.code == d.code -> app.hinweis(if (d.leer) "Das ist deine eigene Einladung." else "Zu diesem Konto gehörst du schon.")
+            d.code.isEmpty() || d.leer -> app.eingang.value = angebot
+            d.wartet -> { // Vom alten Versuch ist noch nichts da, was man verlieren könnte.
+                app.verlassen()
+                app.eingang.value = angebot
+            }
+            else -> app.hinweis("Du hast schon ein Konto mit ${d.andere?.name}. Mehr als eins geht nicht.")
         }
     }
 }
@@ -129,7 +159,7 @@ private enum class Reiter(val id: String, val text: String, @DrawableRes val ico
 }
 
 @Composable
-private fun Huelle(app: App, d: Daten) {
+private fun Huelle(app: App, d: Daten, annehmen: () -> Unit) {
     var reiter by rememberSaveable { mutableStateOf(Reiter.KONTO) }
     var blatt by rememberSaveable { mutableStateOf<String?>(null) }
     val leiste = remember { SnackbarHostState() }
@@ -144,8 +174,13 @@ private fun Huelle(app: App, d: Daten) {
     val sprung by app.sprung.collectAsState()
     LaunchedEffect(sprung) {
         Reiter.entries.firstOrNull { it.id == sprung }?.let { reiter = it }
+        if (sprung == "uhr") {
+            reiter = Reiter.KRATZEN
+            if (app.uhr.value.aktiv) blatt = "uhr"
+        }
         app.sprung.value = null
     }
+    val neueVersion by app.neueVersion.collectAsState()
     BackHandler(reiter != Reiter.KONTO) { reiter = Reiter.KONTO }
 
     Scaffold(
@@ -155,7 +190,9 @@ private fun Huelle(app: App, d: Daten) {
             NavigationBar(containerColor = f.flaeche) {
                 Reiter.entries.forEach { r ->
                     NavigationBarItem(
-                        reiter == r, { reiter = r }, { Zeichen(r.icon, null) }, Modifier.testTag("reiter_${r.id}"),
+                        reiter == r, { reiter = r }, {
+                            BadgedBox({ if (r == Reiter.MEHR && neueVersion != null) Badge(containerColor = f.zweitText) }) { Zeichen(r.icon, null) }
+                        }, Modifier.testTag("reiter_${r.id}"),
                         label = { Text(r.text, style = typo.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = f.aufHaupt, indicatorColor = f.haupt, selectedTextColor = f.schrift,
@@ -178,7 +215,7 @@ private fun Huelle(app: App, d: Daten) {
                 when (reiter) {
                     Reiter.KRATZEN -> KratzSeite(app, d) { blatt = "uhr" }
                     Reiter.MEHR -> EinstellungenSeite(app, d)
-                    else -> KontoSeite(app, d, { blatt = it.id }) { reiter = Reiter.AUSZUG }
+                    else -> KontoSeite(app, d, { blatt = it.id }, annehmen, { reiter = Reiter.KRATZEN }) { reiter = Reiter.AUSZUG }
                 }
             }
         }

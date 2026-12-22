@@ -56,14 +56,20 @@ fun uhrzeit(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDef
 @Composable
 fun AuszugSeite(app: App, d: Daten, rand: PaddingValues, nachtragen: () -> Unit, bearbeiten: (Buchung) -> Unit) {
     var geloeschte by rememberSaveable { mutableStateOf(false) }
+    var auswertung by rememberSaveable { mutableStateOf(false) }
     val gruppen = remember(d.buchungen) { d.auszug().groupBy { it.tag() }.toList() }
     val weg = remember(d.buchungen) { d.buchungen.values.filter { it.geloescht }.sortedByDescending { it.beginn } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = rand, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text("Kontoauszug", style = typo.headlineMedium)
-                if (d.andere != null) RundKnopf(R.drawable.ic_plus, "Zeit nachtragen", klick = nachtragen)
+                if (d.andere != null && !auswertung) RundKnopf(R.drawable.ic_plus, "Zeit nachtragen", klick = nachtragen)
             }
+        }
+        item { Schalter(listOf(false to "Buchungen", true to "Auswertung"), auswertung) { auswertung = it } }
+        if (auswertung) {
+            item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { AuswertungTeil(d) } }
+            return@LazyColumn
         }
         if (gruppen.isEmpty()) item {
             Kasten {
@@ -90,7 +96,7 @@ fun AuszugSeite(app: App, d: Daten, rand: PaddingValues, nachtragen: () -> Unit,
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "${Dauer.uhr(b.sek)} von ${d.personen[b.kratzer]?.name}", style = typo.bodyLarge,
+                            "${Dauer.uhr(b.sek)} ${if (b.gekratzt) "von" else "an"} ${d.personen[b.kratzer]?.name}", style = typo.bodyLarge,
                             color = farben.leise, textDecoration = TextDecoration.LineThrough
                         )
                         Text("Gelöscht von ${d.personen[b.von]?.name}", style = typo.bodySmall, color = farben.leise)
@@ -111,10 +117,19 @@ fun BuchungsZeile(d: Daten, b: Buchung, mitTag: Boolean = false, klick: () -> Un
             .padding(horizontal = 16.dp, vertical = 10.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically
     ) {
-        Gesicht(d.personen[b.kratzer], 38.dp, zweit = !plus)
+        // Bei Überweisungen steht vorne, wer gibt. Beim Kratzen, wer kratzt.
+        val andere = d.andere?.name ?: "Jemand"
+        if (b.gekratzt) Gesicht(d.personen[b.kratzer], 38.dp, zweit = !plus)
+        else Gesicht(d.personen.values.firstOrNull { it.id != b.kratzer }, 38.dp, zweit = plus)
         Column(Modifier.weight(1f)) {
             Text(
-                b.notiz.ifEmpty { if (plus) "Du hast gekratzt" else "${d.personen[b.kratzer]?.name} hat gekratzt" },
+                b.notiz.ifEmpty {
+                    when {
+                        !b.gekratzt -> if (plus) "$andere überweist dir" else "Du überweist $andere"
+                        plus -> "Du hast gekratzt"
+                        else -> "${d.personen[b.kratzer]?.name} hat gekratzt"
+                    }
+                },
                 style = typo.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
             val zusatz = when {
@@ -123,9 +138,11 @@ fun BuchungsZeile(d: Daten, b: Buchung, mitTag: Boolean = false, klick: () -> Un
                 else -> ", bearbeitet"
             }
             Text(
-                (if (mitTag) tagText(b.tag()) + ", " else "") + uhrzeit(b.beginn) + zusatz,
+                (if (mitTag) tagText(b.tag()) + ", " else "") + uhrzeit(b.beginn) + (if (b.gekratzt) "" else ", Überweisung") + zusatz,
                 style = typo.bodySmall, color = f.leise
             )
+            val krallen = d.krallen(b)
+            if (krallen > 0) Krallen(krallen, 14.dp, Modifier.padding(top = 3.dp))
         }
         Text(
             Dauer.mitVorzeichen(if (plus) b.sek else -b.sek), style = typo.titleLarge.ziffern,

@@ -68,11 +68,79 @@ class DrumherumTest {
 
     @Test fun einladungHinUndZurueck() {
         val d = Daten(code = Code.neu(), server = "https://ntfy.beispiel.de")
-        val t = Einladung.text(d)
-        assertEquals(d.code, Code.finden(t))
-        assertEquals(d.server, Einladung.server(t))
-        val s = Einladung.text(d.copy(server = Daten.STANDARD_SERVER))
-        assertEquals(d.code, Code.finden(s))
-        assertNull(Einladung.server(s))
+        assertEquals(Angebot(d.code, d.server), Einladung.lesen(Einladung.text(d, false)))
+        val s = d.copy(server = Daten.STANDARD_SERVER)
+        assertEquals(Angebot(d.code), Einladung.lesen(Einladung.text(s, false)))
+        assertNull(Einladung.lesen("Komm doch mal vorbei"))
+
+        val name = "Ti&mo #1 Ü=?+"
+        val p = Person("a", name, "🐻", 1, "g")
+        val mit = d.copy(ich = "a", personen = mapOf("a" to p))
+        val link = Einladung.link(mit)
+        assertTrue(link, link.startsWith("https://timofiedler.github.io/Kratzkonto/#${d.code}&server=https://ntfy.beispiel.de&n="))
+        assertEquals("nur ein #, sonst landet etwas beim Webserver", 1, link.count { it == '#' })
+        assertEquals(Angebot(d.code, d.server, name), Einladung.lesen(Einladung.text(mit, true)))
+        assertFalse("server" in Einladung.link(mit.copy(server = Daten.STANDARD_SERVER)))
+
+        val voll = mit.copy(personen = mit.personen + ("b" to p.copy(id = "b")))
+        assertTrue(Einladung.lesen(Einladung.link(voll))!!.umzug)
+        // So kommt es aus dem Browser zurück
+        assertEquals(
+            Angebot(d.code, d.server, "Timo"),
+            Einladung.lesen("kratzkonto://beitreten?code=${d.code}&server=${d.server}&n=Timo")
+        )
+        assertEquals("kaputte Kodierung", Angebot(d.code), Einladung.lesen("#${d.code}&n=%zz"))
+        // Auch 1.0.0 muss mit dem neuen Link etwas anfangen können
+        assertEquals(d.code, de.timofiedler.kratzkonto.alt.Code.finden(link))
+        assertEquals(d.server, de.timofiedler.kratzkonto.alt.Einladung.server(link))
+    }
+
+    @Test fun stellenAufDemRuecken() {
+        for (x in 0..1000 step 10) for (y in 0..1000 step 10) {
+            val s = Ruecken.stelle(Punkt(x, y))
+            assertEquals("Jede Stelle findet sich in der Notiz wieder", s, Ruecken.finden("Bitte $s, danke"))
+        }
+        assertEquals("Linkes Schulterblatt", Ruecken.stelle(Punkt(300, 450)))
+        assertEquals("Rechtes Schulterblatt", Ruecken.stelle(Punkt(700, 450)))
+        assertNull(Ruecken.finden("Zum Einschlafen"))
+    }
+
+    @Test fun auswertung() {
+        val zone = ZoneOffset.UTC
+        val heute = java.time.LocalDate.of(2026, 12, 22)
+        fun b(id: String, vorTagen: Long, wer: String, sek: Long, notiz: String = "", art: String = "") = Buchung(
+            id, wer, heute.minusDays(vorTagen).atTime(12, 0).toInstant(zone).toEpochMilli(), sek, notiz, von = wer, rev = 1, by = "g", art = art
+        )
+        val liste = listOf(
+            b("1", 0, "a", 100, "Kopf"), b("2", 0, "b", 50, "Schulterblatt"), b("3", 6, "a", 700, "am Kopf"),
+            b("4", 7, "a", 900, "Nacken"), b("5", 1, "a", 5000, "Danke", Buchung.UEBERWEISUNG)
+        )
+        val d = Daten(
+            buchungen = liste.associateBy { it.id },
+            bewertungen = listOf(Bewertung("1", 5, "b", 1, "g"), Bewertung("3", 2, "b", 1, "g")).associateBy { it.buchung }
+        )
+        val w = Auswertung.woche(d, heute, zone)
+        assertEquals(7, w.size); assertEquals(heute, w.last().tag)
+        assertEquals(mapOf("a" to 100L, "b" to 50L), w.last().sek)
+        assertEquals(mapOf("a" to 700L), w.first().sek)
+        assertTrue("Überweisung ist kein Kratzen", w[5].sek.isEmpty())
+        assertEquals("4", Auswertung.laengste(d)!!.id)
+        assertEquals("Kopf", Auswertung.lieblingsstelle(d, "b"))
+        assertEquals("Schulterblatt", Auswertung.lieblingsstelle(d, "a"))
+        assertEquals(3.5, Auswertung.krallen(d, "a")!!, .001)
+        assertNull(Auswertung.krallen(d, "b"))
+        assertEquals(1700, d.gekratzt("a"))
+        assertNull(Auswertung.laengste(Daten())); assertNull(Auswertung.lieblingsstelle(Daten(), "a"))
+        val stempel = Spielereien.stempel(d, "a", zone).filter { it.geschafft }.map { it.name }
+        assertTrue("Volle Pranke" in stempel)
+        assertTrue("Spendabel" in Spielereien.stempel(d, "b", zone).filter { it.geschafft }.map { it.name })
+        assertEquals(12, Spielereien.stempel(d, "a", zone).size)
+    }
+
+    @Test fun versionen() {
+        assertEquals("1.2.0", Version.ausAntwort("""{"id":1,"tag_name": "v1.2.0","name":"x"}"""))
+        assertNull(Version.ausAntwort("""{"message":"rate limit"}"""))
+        assertTrue(Version.neuer("1.2.0", "1.1.9")); assertTrue(Version.neuer("1.10.0", "1.9.0")); assertTrue(Version.neuer("2.0.0", "1.9.9"))
+        assertFalse(Version.neuer("1.1.0", "1.1.0")); assertFalse(Version.neuer("1.0.9", "1.1.0"))
     }
 }

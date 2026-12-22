@@ -11,6 +11,7 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import de.timofiedler.kratzkonto.kern.Antwort
 import de.timofiedler.kratzkonto.kern.Daten
 import de.timofiedler.kratzkonto.kern.Dauer
 import de.timofiedler.kratzkonto.kern.Ereignis
@@ -21,6 +22,7 @@ object Meldungen {
 
     const val ID_DIENST = 1
     private const val ID_UHR = 2
+    private const val ID_JUCKT = 11
 
     fun kanaeleAnlegen(c: Context) {
         fun kanal(id: String, wichtig: Int, name: String, text: String) =
@@ -42,7 +44,10 @@ object Meldungen {
         val stand = "Dein Stand: ${Dauer.konto(d.saldo(d.ich))}"
         fun buchung(titel: String, text: String, id: String) = Meldung(titel, text, "buchung", id.hashCode(), "auszug")
         return when (e) {
-            is Ereignis.Neu -> buchung(
+            is Ereignis.Neu -> if (!e.b.gekratzt) buchung(
+                "$anderer überweist ${Dauer.uhr(e.b.sek)}",
+                (if (e.b.notiz.isEmpty()) "" else "„${e.b.notiz}“. ") + stand, e.b.id
+            ) else buchung(
                 "$anderer hat ${Dauer.uhr(e.b.sek)} gebucht",
                 (if (e.b.kratzer == d.ich) "Gutschrift für dich." else "Geht von deinem Konto ab.") + " $stand", e.b.id
             )
@@ -52,8 +57,8 @@ object Meldungen {
                     if (e.alt.kratzer != e.neu.kratzer) add("gekratzt hat jetzt ${wer(e.neu.kratzer)}")
                     if (e.alt.beginn != e.neu.beginn) add("Uhrzeit angepasst")
                     if (e.alt.notiz != e.neu.notiz) add("Notiz angepasst")
-                }
-                buchung("$anderer hat eine Buchung geändert", was.joinToString(", ") + ". $stand", e.neu.id)
+                }.ifEmpty { listOf("Alles beim Alten") }
+                buchung("$anderer hat eine ${if (e.neu.gekratzt) "Buchung" else "Überweisung"} geändert", was.joinToString(", ") + ". $stand", e.neu.id)
             }
             is Ereignis.Geloescht -> buchung("$anderer hat ${Dauer.uhr(e.b.sek)} gelöscht", stand, e.b.id)
             is Ereignis.Zurueckgeholt -> buchung("$anderer hat ${Dauer.uhr(e.b.sek)} zurückgeholt", stand, e.b.id)
@@ -62,7 +67,22 @@ object Meldungen {
                 "${wer(e.person)}: ${Dauer.konto(e.alt)} → ${Dauer.konto(e.neu)}. $stand", "start" + e.person
             )
             is Ereignis.Beigetreten -> Meldung("${e.p.name} ist dabei", "Euer Konto ist eröffnet.", "buchung", 10)
-            is Ereignis.Juckt -> Meldung("${wer(e.person)} juckt’s", e.text, "juckt", 11, "kratzen")
+            is Ereignis.Juckt -> Meldung("${wer(e.person)} juckt’s", e.text, "juckt", ID_JUCKT)
+            is Ereignis.Geantwortet -> when (e.antwort) {
+                Antwort.START -> Meldung("${wer(e.person)} legt los", "Die Stoppuhr läuft.", "juckt", 14)
+                Antwort.GLEICH -> Meldung("${wer(e.person)} kommt gleich", "Halt durch.", "juckt", 14)
+                Antwort.SPAETER -> Meldung("${wer(e.person)} kann gerade nicht", "Später vielleicht. Solange hilft ein Türrahmen.", "juckt", 14)
+            }
+            is Ereignis.Bewertet -> buchung(
+                "$anderer gibt dir ${e.krallen} von 5 Krallen",
+                "Für ${Dauer.uhr(e.b.sek)}" + (if (e.b.notiz.isEmpty()) "" else ", ${e.b.notiz}") + ". " + when (e.krallen) {
+                    5 -> "Besser geht es nicht."
+                    4 -> "Fast perfekt."
+                    3 -> "Solide Arbeit."
+                    2 -> "Da ist noch Luft."
+                    else -> "Fingernägel prüfen."
+                }, "w" + e.b.id
+            )
         }
     }
 
@@ -74,11 +94,15 @@ object Meldungen {
         "wecker", 13, "kratzen"
     )
 
-    private fun oeffnen(c: Context, reiter: String): PendingIntent = PendingIntent.getActivity(
-        c, reiter.hashCode(),
-        Intent(c, MainActivity::class.java).putExtra("reiter", reiter)
+    fun oeffnen(c: Context, reiter: String, tun: String? = null): PendingIntent = PendingIntent.getActivity(
+        c, (reiter + tun).hashCode(),
+        Intent(c, MainActivity::class.java).putExtra("reiter", reiter).putExtra("tun", tun)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+    private fun knopf(c: Context, was: String): PendingIntent = PendingIntent.getBroadcast(
+        c, 0, Intent(c, KnopfEmpfaenger::class.java).setAction(was), PendingIntent.FLAG_IMMUTABLE
     )
 
     private fun bauen(c: Context, kanal: String, reiter: String) = NotificationCompat.Builder(c, kanal)
@@ -90,16 +114,27 @@ object Meldungen {
         c, m.id,
         bauen(c, m.kanal, m.reiter).setContentTitle(m.titel).setContentText(m.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(m.text))
-            .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).build()
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).apply {
+                if (m.id == ID_JUCKT) {
+                    addAction(0, "Kratzen starten", oeffnen(c, "kratzen", "kratzen"))
+                    addAction(0, "Komme gleich", knopf(c, KnopfEmpfaenger.GLEICH))
+                    addAction(0, "Später", knopf(c, KnopfEmpfaenger.SPAETER))
+                }
+            }.build()
     )
+
+    fun juckreizWeg(c: Context) = NotificationManagerCompat.from(c).cancel(ID_JUCKT)
 
     fun stoppuhr(c: Context, d: Daten, u: Stoppuhr) {
         if (!u.aktiv) return NotificationManagerCompat.from(c).cancel(ID_UHR)
         val jetzt = System.currentTimeMillis()
         val b = bauen(c, "uhr", "kratzen").setOngoing(true).setOnlyAlertOnce(true)
             .setContentTitle("${d.personen[u.kratzer]?.name ?: "Jemand"} kratzt")
-        if (u.laeuft) b.setUsesChronometer(true).setWhen(jetzt - u.ms(jetzt)).setShowWhen(true).setContentText("Zum Stoppen tippen")
+        if (u.laeuft) b.setUsesChronometer(true).setWhen(jetzt - u.ms(jetzt)).setShowWhen(true).setContentText("Stoppuhr läuft")
+            .addAction(0, "Pause", knopf(c, KnopfEmpfaenger.PAUSE))
         else b.setShowWhen(false).setContentText("Pause bei ${Dauer.uhr(u.sek(jetzt))}")
+            .addAction(0, "Weiter", knopf(c, KnopfEmpfaenger.WEITER))
+        b.addAction(0, "Stopp", oeffnen(c, "kratzen", "stopp"))
         absenden(c, ID_UHR, b.build())
     }
 

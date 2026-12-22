@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Kratzkonto</string>
+    <string name="widget_text">Beide Kontostände und ein Knopf zur Stoppuhr</string>
+    <!-- Überschreibt die englischen Texte vom Scanner -->
+    <string name="zxing_app_name">Einladung scannen</string>
+    <string name="zxing_button_ok">OK</string>
+    <string name="zxing_msg_default_status">QR-Code auf dem anderen Handy ins Bild halten</string>
+    <string name="zxing_msg_camera_framework_bug">Die Kamera macht gerade nicht mit. Nimm so lange die sechs Ziffern.</string>
 </resources>

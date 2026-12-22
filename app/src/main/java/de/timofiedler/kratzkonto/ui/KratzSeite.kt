@@ -69,7 +69,7 @@ fun KratzSeite(app: App, d: Daten, stoppen: () -> Unit) {
     if (andere == null) {
         Text("Allein kratzen gilt nicht", style = typo.headlineMedium)
         Text("Lad zuerst die zweite Person ein, dann läuft hier die Stoppuhr.", color = f.leise, style = typo.bodyLarge)
-        EinladungsKasten(app, d)
+        EinladungsKasten(app)
         return
     }
     LiveKasten(d)

@@ -15,26 +15,36 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -137,9 +147,12 @@ fun Marken(texte: List<String>, gewaehlt: String?, wahl: (String) -> Unit) = Flo
 }
 
 @Composable
-fun Feld(wert: String, name: String, m: Modifier = Modifier, zeilen: Int = 1, aendern: (String) -> Unit) = OutlinedTextField(
+fun Feld(
+    wert: String, name: String, m: Modifier = Modifier, zeilen: Int = 1, tasten: KeyboardOptions = KeyboardOptions.Default,
+    aendern: (String) -> Unit,
+) = OutlinedTextField(
     wert, aendern, m.fillMaxWidth(), label = { Text(name) }, singleLine = zeilen == 1, maxLines = zeilen,
-    shape = RoundedCornerShape(12.dp), textStyle = typo.bodyLarge
+    shape = RoundedCornerShape(12.dp), textStyle = typo.bodyLarge, keyboardOptions = tasten
 )
 
 /** Dauer einstellen. Halten ist nicht nötig, die großen Schritte kommen über die Marken. */
@@ -164,6 +177,22 @@ private fun Stufe(name: String, runter: () -> Unit, rauf: () -> Unit) = Row(vert
     RundKnopf(de.timofiedler.kratzkonto.R.drawable.ic_minus, "$name weniger", klick = runter)
     Text(name, Modifier.width(62.dp), style = typo.labelMedium, textAlign = TextAlign.Center)
     RundKnopf(de.timofiedler.kratzkonto.R.drawable.ic_plus, "$name mehr", klick = rauf)
+}
+
+/** Blatt von unten. Eigenes Fenster, deshalb müssen die Kennungen für die Tests hier noch mal an. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@Composable
+fun Blatt(titel: String, schliessen: () -> Unit, inhalt: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
+    schliessen, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = farben.flaeche
+) {
+    Column(
+        Modifier.semantics { testTagsAsResourceId = true }.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
+            .padding(bottom = 20.dp).navigationBarsPadding().imePadding(),
+        Arrangement.spacedBy(16.dp)
+    ) {
+        Text(titel, style = typo.headlineSmall)
+        inhalt()
+    }
 }
 
 @Composable

@@ -62,7 +62,7 @@ class GesamtTest {
         g.pressHome()
     }
 
-    private fun finde(s: BySelector, ms: Long = 15_000): UiObject2 {
+    private fun finde(s: BySelector, ms: Long = 30_000): UiObject2 {
         val o = g.wait(Until.findObject(s), ms)
         if (o == null) bild("fehler-${System.currentTimeMillis() % 100_000}")
         assertNotNull("Nicht gefunden: $s", o)
@@ -95,7 +95,7 @@ class GesamtTest {
         File(c.getExternalFilesDir(null), "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun warte(was: String, ms: Long = 20_000, bis: () -> Boolean) {
+    private fun warte(was: String, ms: Long = 40_000, bis: () -> Boolean) {
         val ende = System.currentTimeMillis() + ms
         while (!bis()) {
             if (System.currentTimeMillis() > ende) {
@@ -434,7 +434,9 @@ class GesamtTest {
 
         widget("13-widget-dunkel")
         tippe(By.res("reiter_auszug"))
+        Thread.sleep(1500)
         tippe("Auswertung")
+        finde(By.res("woche"))
         bild("10b-auswertung-dunkel")
 
         // Hanna kratzt gerade

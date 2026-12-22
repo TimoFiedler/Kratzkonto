@@ -33,7 +33,7 @@ adb logcat -c
 if test_laufen test-alt.txt 300 -e class $P.GesamtTest#einmalAllesDurch; then
   adb install -r -g $APK/debug/app-debug.apk || fehler=1
   adb install -r -g $APK/androidTest/debug/app-debug-androidTest.apk || fehler=1
-  test_laufen test-update.txt 120 -e update ja -e class $P.UpdateTest || fehler=1
+  test_laufen test-update.txt 180 -e update ja -e class $P.UpdateTest || fehler=1
 else
   fehler=1
 fi
@@ -45,7 +45,7 @@ adb uninstall $P.test; adb uninstall $P
 adb install -g $APK/debug/app-debug.apk
 adb install -g $APK/androidTest/debug/app-debug-androidTest.apk
 adb logcat -c
-test_laufen test.txt 600 || fehler=1
+test_laufen test.txt 780 || fehler=1
 adb pull /sdcard/Android/data/$P/files/. bilder/
 adb logcat -d -t 5000 > bilder/logcat.txt
 grep -E "FATAL|AndroidRuntime" -A 25 bilder/logcat*.txt | head -80

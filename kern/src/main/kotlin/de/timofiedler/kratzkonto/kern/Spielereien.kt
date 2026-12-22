@@ -23,7 +23,7 @@ object Spielereien {
     fun naechster(sek: Long) = raenge.firstOrNull { sek < it.abSek }
 
     fun stempel(d: Daten, person: String, zone: ZoneId = ZoneId.systemDefault()): List<Stempel> {
-        val meine = d.gueltige().filter { it.kratzer == person }
+        val meine = d.sitzungen().filter { it.kratzer == person }
         fun stunde(b: Buchung) = Instant.ofEpochMilli(b.beginn).atZone(zone).hour
         return listOf(
             Stempel("1.", "Eröffnet", "Einmal gekratzt", meine.isNotEmpty()),
@@ -32,6 +32,12 @@ object Spielereien {
             Stempel("☀\uFE0E", "Frühdienst", "Zwischen 5 und 8 Uhr", meine.any { stunde(it) in 5..7 }),
             Stempel("7", "Stammkraft", "Sieben Tage in Folge", laengsteSerie(meine, zone) >= 7),
             Stempel("‹1", "Alibi", "Unter einer Minute", meine.any { it.sek < 60 }),
+            Stempel("60", "Volle Stunde", "Eine Stunde am Stück", meine.any { it.sek >= 3600 }),
+            Stempel("50", "Routine", "Fünfzig Mal gekratzt", meine.size >= 50),
+            Stempel("5", "Volle Pranke", "Fünf Krallen bekommen", meine.any { d.krallen(it) == 5 }),
+            Stempel("+", "Spendabel", "Zeit verschenkt", d.gueltige().any { !it.gekratzt && it.kratzer != person }),
+            Stempel("↔\uFE0E", "Ortskundig", "Fünf verschiedene Stellen", meine.mapNotNull { Ruecken.finden(it.notiz) }.distinct().size >= 5),
+            Stempel("×2", "Doppelschicht", "Zweimal an einem Tag", meine.groupBy { Instant.ofEpochMilli(it.beginn).atZone(zone).toLocalDate() }.any { it.value.size >= 2 }),
         )
     }
 
@@ -49,10 +55,9 @@ object Spielereien {
 
     val juckreize = listOf(
         "Mein Rücken juckt. Dringend.",
-        "Zwischen den Schulterblättern, bitte.",
         "Ich möchte etwas abheben.",
         "Nur fünf Minuten. Ehrlich.",
-        "Notfall. Komme nicht selber hin.",
+        "Komme nicht selber hin.",
     )
 
     val stellen = listOf("Schulterblatt", "Ganz oben", "Unten links", "Kopf", "Zum Einschlafen", "Ja, genau da")
@@ -94,18 +99,4 @@ object Dauer {
             else -> "$m Min. $r Sek."
         }
     }
-}
-
-object Einladung {
-    const val APP = "https://github.com/TimoFiedler/Kratzkonto/releases/latest"
-    private val SERVER = Regex("(?:Server: |server=)(https://[A-Za-z0-9.:/_-]+)")
-
-    fun text(d: Daten) = buildString {
-        append("Wir haben jetzt ein Kratzkonto. Wer kratzt, bekommt die Zeit gutgeschrieben.\n\n")
-        append("1. App laden: $APP\n")
-        append("2. Diese Nachricht kopieren und in der App einfügen, oder den Code abtippen:\n\n${d.code}")
-        if (d.server != Daten.STANDARD_SERVER) append("\n\nServer: ${d.server}")
-    }
-
-    fun server(text: String) = SERVER.find(text)?.groupValues?.get(1)?.trimEnd('/')
 }

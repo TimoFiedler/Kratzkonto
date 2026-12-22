@@ -43,8 +43,9 @@ class Leitung(private val server: String, private val kanal: String) {
         try {
             if (zu) return
             pruefen(c)
+            if (zu) return
             verbunden()
-            c.inputStream.bufferedReader().useLines { z -> z.forEach { lesen(it)?.let(beiPost) } }
+            c.inputStream.bufferedReader().useLines { z -> z.takeWhile { !zu }.forEach { lesen(it)?.let(beiPost) } }
         } finally {
             strom = null
             c.disconnect()

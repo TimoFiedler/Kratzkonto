@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -68,7 +69,15 @@ class GesamtTest {
         return o
     }
 
-    private fun tippe(text: String) = finde(By.text(text)).click()
+    private fun tippe(text: String) = tippe(By.text(text))
+
+    /** Zwischen Finden und Tippen kann Compose neu zeichnen, dann gilt das Gefundene nicht mehr. */
+    private fun tippe(s: BySelector) {
+        repeat(3) {
+            try { return finde(s).click() } catch (_: StaleObjectException) { Thread.sleep(300) }
+        }
+        finde(s).click()
+    }
 
     /** Von oben nach unten durchwischen, bis der Text zu sehen ist. */
     private fun scrolleZu(text: String) {
@@ -159,7 +168,7 @@ class GesamtTest {
                 .setPackage(c.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
         tippe("Konto holen")
-        finde(By.textContains("Ich bin Hanna")).click()
+        tippe(By.textContains("Ich bin Hanna"))
         finde(By.res("andere"))
         assertEquals(2, app.daten.value.personen.size)
         assertEquals("Hanna", app.daten.value.meine!!.name)
@@ -171,7 +180,7 @@ class GesamtTest {
         // Dieses Handy hat schon ein leeres Konto und lädt ein: QR-Code und Ziffern müssen stimmen.
         app.eroeffnen("Hanna", "🦊", 0, 0, server)
         starten()
-        finde(By.res("einladen")).click()
+        tippe(By.res("einladen"))
         assertEquals(Einladung.link(app.daten.value), qrVomBildschirm())
         warte("Ziffern sind bereit") { app.kurz.value?.verbunden == true }
         bild("02-einladung")
@@ -223,7 +232,7 @@ class GesamtTest {
         starten()
         finde(By.res("andere"))
         app.tun { buchen(app.daten.value.ich, System.currentTimeMillis(), 90, "gesichert") }
-        finde(By.res("reiter_mehr")).click()
+        tippe(By.res("reiter_mehr"))
         scrolleZu("Sicherung speichern")
         bild("04-sicherung")
         tippe("Sicherung speichern")
@@ -232,8 +241,8 @@ class GesamtTest {
         val vorher = app.daten.value
         app.verlassen()
         tippe("Sicherung wiederherstellen")
-        finde(By.textStartsWith("Kratzkonto-")).click()
-        finde(By.textContains("Ich bin Timo")).click()
+        tippe(By.textStartsWith("Kratzkonto-"))
+        tippe(By.textContains("Ich bin Timo"))
         warte("Konto ist wieder da") { app.daten.value.angemeldet }
         assertEquals(vorher.buchungen, app.daten.value.buchungen)
         assertEquals(vorher.saldo(vorher.ich), app.daten.value.saldo(app.daten.value.ich))
@@ -265,8 +274,8 @@ class GesamtTest {
         assertEquals(600, hanna.daten.saldo(timo))
 
         // Stoppuhr: Timo kratzt, pausiert, bucht
-        finde(By.res("reiter_kratzen")).click()
-        finde(By.res("start")).click()
+        tippe(By.res("reiter_kratzen"))
+        tippe(By.res("start"))
         Thread.sleep(4000)
         bild("3-stoppuhr")
         g.pressHome()
@@ -292,13 +301,13 @@ class GesamtTest {
         }
         finde(stopp)
         bild("3b-stoppuhr-meldung")
-        finde(stopp).click()
+        tippe(stopp)
         finde(By.text("Stimmt die Zeit?"))
         assertTrue(!app.uhr.value.laeuft)
         tippe("5 Min.")
         tippe("Schulterblatt")
         bild("4-buchen")
-        finde(By.res("buchen")).click()
+        tippe(By.res("buchen"))
         warte("Buchung kommt bei Hanna an") { hanna.abholen(); hanna.daten.buchungen.size == 1 }
         assertEquals(900, hanna.daten.saldo(timo))
         assertEquals(300, hanna.daten.saldo(ich))
@@ -315,7 +324,8 @@ class GesamtTest {
         hanna.jucken("Linkes Schulterblatt. Ich möchte etwas abheben.", Punkt(300, 450)); hanna.senden()
         warte("Benachrichtigung über Juckreiz") { meldung("Hanna juckt") }
         g.executeShellCommand("cmd statusbar expand-notifications")
-        Thread.sleep(2500)
+        finde(By.textContains("Hanna juckt"))
+        Thread.sleep(4000)
         bild("5-benachrichtigung")
         g.pressBack()
 
@@ -324,13 +334,13 @@ class GesamtTest {
         val antworten = mutableListOf<Ereignis>()
         warte("Hanna weiß, dass Timo kommt") { antworten += hanna.abholen(); Ereignis.Geantwortet(timo, Antwort.GLEICH) in antworten }
         starten()
-        finde(By.res("reiter_konto")).click()
+        tippe(By.res("reiter_konto"))
         finde(By.text("Du hast gesagt, du kommst gleich."))
         bild("5b-hanna-juckts")
         tippe("Kratzen starten")
         warte("Stoppuhr läuft für Timo") { app.uhr.value.laeuft && app.uhr.value.kratzer == timo }
         warte("Hanna weiß, dass es losgeht") { antworten += hanna.abholen(); Ereignis.Geantwortet(timo, Antwort.START) in antworten }
-        finde(By.res("stopp")).click()
+        tippe(By.res("stopp"))
         finde(By.text("Stimmt die Zeit?"))
         assertEquals("Stelle ist vorgeschlagen", "Linkes Schulterblatt", finde(By.res("notiz")).text)
         g.pressBack()
@@ -347,7 +357,7 @@ class GesamtTest {
         hanna.senden()
         starten()
         warte("Alles da") { app.daten.value.buchungen.size == 5 }
-        finde(By.res("reiter_konto")).click()
+        tippe(By.res("reiter_konto"))
         Thread.sleep(5000)
         val karte = finde(By.res("karte"))
         val r = karte.visibleBounds
@@ -355,10 +365,10 @@ class GesamtTest {
         bild("6-konto")
 
         // Timo ändert im Auszug: Hanna erfährt es
-        finde(By.res("reiter_auszug")).click()
+        tippe(By.res("reiter_auszug"))
         scrolleZu("Kopf")
         tippe("Kopf")
-        finde(By.desc("Min. mehr")).click()
+        tippe(By.desc("Min. mehr"))
         finde(By.res("buchen")).also { it.click() }
         val ereignisse = mutableListOf<Ereignis>()
         warte("Hanna erfährt von der Änderung") {
@@ -367,24 +377,24 @@ class GesamtTest {
         }
 
         // Timo überweist, bewertet und ruft um Hilfe
-        finde(By.res("reiter_konto")).click()
+        tippe(By.res("reiter_konto"))
         scrolleZu("Zeit überweisen")
         tippe("Zeit überweisen")
         tippe("Bestechung")
         bild("7b-ueberweisen")
         scrolleZu("Überweisen")
-        finde(By.res("ueberweisen")).click()
+        tippe(By.res("ueberweisen"))
         warte("Überweisung kommt an") {
             ereignisse += hanna.abholen()
             ereignisse.any { it is Ereignis.Neu && it.b.art == Buchung.UEBERWEISUNG && it.b.sek == 300L && it.b.notiz == "Bestechung" }
         }
-        finde(By.res("reiter_auszug")).click()
+        tippe(By.res("reiter_auszug"))
         tippe("Zum Einschlafen")
-        finde(By.res("kralle4")).click()
+        tippe(By.res("kralle4"))
         warte("Bewertung kommt an") { ereignisse += hanna.abholen(); ereignisse.any { it is Ereignis.Bewertet && it.krallen == 4 } }
         bild("7c-bewerten")
         g.pressBack()
-        finde(By.res("reiter_konto")).click()
+        tippe(By.res("reiter_konto"))
         scrolleZu("Mein Rücken juckt")
         tippe("Mein Rücken juckt")
         val ruecken = finde(By.res("ruecken")).visibleBounds
@@ -392,14 +402,14 @@ class GesamtTest {
         finde(By.text("Rechtes Schulterblatt"))
         bild("7d-rueckenkarte")
         scrolleZu("Hanna rufen")
-        finde(By.res("rufen")).click()
+        tippe(By.res("rufen"))
         warte("Hilferuf kommt mit Stelle an") {
             ereignisse += hanna.abholen()
             ereignisse.any { it is Ereignis.Juckt && it.punkt?.let(Ruecken::stelle) == "Rechtes Schulterblatt" }
         }
 
         Thread.sleep(4500) // Hinweis verschwinden lassen
-        finde(By.res("reiter_auszug")).click()
+        tippe(By.res("reiter_auszug"))
         bild("7-auszug")
         tippe("Auswertung")
         finde(By.res("woche"))
@@ -409,7 +419,7 @@ class GesamtTest {
         widget("12-widget-hell")
 
         // Farben
-        finde(By.res("reiter_mehr")).click()
+        tippe(By.res("reiter_mehr"))
         finde(By.text("Rote Bete"))
         bild("8-farben")
         tippe("Rote Bete")
@@ -418,18 +428,18 @@ class GesamtTest {
         tippe("Dunkel")
         warte("Dunkel gespeichert") { app.aussehen.value.modus == Modus.DUNKEL }
         bild("9-einstellungen-dunkel")
-        finde(By.res("reiter_konto")).click()
+        tippe(By.res("reiter_konto"))
         g.swipe(g.displayWidth / 2, g.displayHeight * 3 / 4, g.displayWidth / 2, g.displayHeight / 5, 30)
         bild("10-konto-dunkel")
 
         widget("13-widget-dunkel")
-        finde(By.res("reiter_auszug")).click()
+        tippe(By.res("reiter_auszug"))
         tippe("Auswertung")
         bild("10b-auswertung-dunkel")
 
         // Hanna kratzt gerade
         hanna.stoppuhrMelden(ich, System.currentTimeMillis() - 754_000, 0, true); hanna.senden()
-        finde(By.res("reiter_kratzen")).click()
+        tippe(By.res("reiter_kratzen"))
         finde(By.text("Hanna kratzt gerade"))
         bild("11-hanna-kratzt")
         warte("Beide Stände gleich") {
